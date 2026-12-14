@@ -1,6 +1,14 @@
 <script lang="ts">
   import { persistentStore } from '$lib/stores/persistentStore';
   import { fade } from 'svelte/transition';
+  import FormField from '$lib/components/shared/FormField.svelte';
+  import FilterDropdown from '$lib/components/shared/FilterDropdown.svelte';
+
+  const sortOptions = [
+    { value: 'nextReview', label: 'Next Review' },
+    { value: 'level', label: 'Level' },
+    { value: 'created', label: 'Created' }
+  ];
 
   interface Flashcard {
     id: string;
@@ -260,35 +268,45 @@
               <i class="fas fa-plus-circle mr-2 text-green-500"></i> Add New Card
             </h3>
             <div class="space-y-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Front</label>
+              <FormField
+                id="flashcard-front"
+                label="Front"
+                labelClass="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
                 <textarea
+                  id="flashcard-front"
                   bind:value={newCardFront}
                   rows="3"
                   class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition"
                   placeholder="Question or term..."
-                  aria-label="Flashcard front side content"
                 ></textarea>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Back</label>
+              </FormField>
+              <FormField
+                id="flashcard-back"
+                label="Back"
+                labelClass="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
                 <textarea
+                  id="flashcard-back"
                   bind:value={newCardBack}
                   rows="3"
                   class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition"
                   placeholder="Answer or definition..."
-                  aria-label="Flashcard back side content"
                 ></textarea>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tags</label>
+              </FormField>
+              <FormField
+                id="flashcard-tags"
+                label="Tags"
+                labelClass="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
                 <input
+                  id="flashcard-tags"
                   type="text"
                   bind:value={newCardTags}
                   class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition"
                   placeholder="math, history, etc (comma separated)"
                 />
-              </div>
+              </FormField>
             </div>
           </div>
 
@@ -298,29 +316,29 @@
               <i class="fas fa-filter mr-2 text-blue-500"></i> Filters
             </h3>
             <div class="space-y-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Filter by Tag</label>
-                <select
-                  bind:value={filterTag}
-                  class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition"
-                >
-                  <option value="">All Tags</option>
-                  {#each [...new Set($flashcards.flatMap(card => card.tags))] as tag}
-                    <option value={tag}>{tag}</option>
-                  {/each}
-                </select>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Sort by</label>
-                <select
-                  bind:value={sortBy}
-                  class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition"
-                >
-                  <option value="nextReview">Next Review</option>
-                  <option value="level">Level</option>
-                  <option value="created">Created</option>
-                </select>
-              </div>
+              <FilterDropdown
+                id="flashcard-filter-tag"
+                label="Filter by Tag"
+                showLabel={true}
+                options={uniqueTags}
+                placeholder="All Tags"
+                selected={filterTag || null}
+                on:change={(e) => (filterTag = e.detail ?? '')}
+                labelClass="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                selectClass="w-full appearance-none pl-4 pr-10 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition text-gray-900 dark:text-white"
+              />
+              <FilterDropdown
+                id="flashcard-sort-by"
+                label="Sort by"
+                showLabel={true}
+                options={sortOptions}
+                selected={sortBy}
+                on:change={(e) => {
+                  if (e.detail) sortBy = e.detail as 'nextReview' | 'level' | 'created';
+                }}
+                labelClass="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                selectClass="w-full appearance-none pl-4 pr-10 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition text-gray-900 dark:text-white"
+              />
             </div>
           </div>
         </div>

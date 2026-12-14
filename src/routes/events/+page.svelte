@@ -2,6 +2,13 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { user } from '$lib/stores/authStore.js';
+  import FilterDropdown from '$lib/components/shared/FilterDropdown.svelte';
+
+  const dateRangeOptions = [
+    { value: 'upcoming', label: 'Upcoming Events' },
+    { value: 'past', label: 'Past Events' },
+    { value: 'all', label: 'All Events' }
+  ];
 
   // Types
   type PlatformEvent = {
@@ -214,32 +221,29 @@
         <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
           <span class="text-lg font-medium text-gray-700 dark:text-gray-300">Browse Events</span>
           <div class="flex flex-col sm:flex-row gap-3">
-             <div class="relative">
-              <select
-                class="appearance-none pl-4 pr-10 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[160px] text-sm"
-                bind:value={selectedDateRange}
-              >
-                <option value="upcoming">Upcoming Events</option>
-                <option value="past">Past Events</option>
-                <option value="all">All Events</option>
-              </select>
-              <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                <i class="fas fa-chevron-down text-gray-400"></i>
-              </div>
-            </div>
-            <div class="relative">
-              <select
-                class="appearance-none pl-4 pr-10 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[160px] text-sm"
-                bind:value={selectedType}
-              >
-                {#each eventTypes as type}
-                  <option value={type}>{type === 'all' ? 'All Types' : type}</option>
-                {/each}
-              </select>
-              <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                <i class="fas fa-chevron-down text-gray-400"></i>
-              </div>
-            </div>
+            <FilterDropdown
+              id="events-date-range"
+              label="Filter events by date range"
+              options={dateRangeOptions}
+              selected={selectedDateRange}
+              on:change={(e) => {
+                if (e.detail) selectedDateRange = e.detail;
+              }}
+              selectClass="appearance-none pl-4 pr-10 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[160px] text-sm"
+            />
+            <FilterDropdown
+              id="events-type-filter"
+              label="Filter events by type"
+              options={eventTypes.map((type) => ({
+                value: type,
+                label: type === 'all' ? 'All Types' : type
+              }))}
+              selected={selectedType}
+              on:change={(e) => {
+                if (e.detail) selectedType = e.detail;
+              }}
+              selectClass="appearance-none pl-4 pr-10 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[160px] text-sm"
+            />
           </div>
         </div>
       </div>

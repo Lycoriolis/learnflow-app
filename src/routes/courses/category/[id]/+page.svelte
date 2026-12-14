@@ -2,8 +2,17 @@
 	import type { PageData } from './$types';
 	import CourseCard from '$lib/components/CourseCard.svelte';
 	import { page } from '$app/stores';
+	import SearchBar from '$lib/components/shared/SearchBar.svelte';
+	import FilterDropdown from '$lib/components/shared/FilterDropdown.svelte';
 
 	export let data: PageData;
+
+	const sortOptions = [
+		{ value: 'order', label: 'Default Order' },
+		{ value: 'title', label: 'Alphabetical' },
+		{ value: 'difficulty', label: 'By Difficulty' },
+		{ value: 'newest', label: 'Newest First' }
+	];
 
 	// Local filtering and sorting
 	let searchQuery = '';
@@ -120,30 +129,27 @@
 		<div class="max-w-7xl mx-auto mb-8">
 			<div class="flex flex-col md:flex-row gap-4 justify-between items-center">
 				<!-- Search -->
-				<div class="flex-1 max-w-md">
-					<div class="relative">
-						<input 
-							bind:value={searchQuery}
-							placeholder="Search courses in this category..."
-							class="w-full px-4 py-3 pl-12 bg-slate-800/50 border border-slate-600 rounded-lg text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-						/>
-						<svg class="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-						</svg>
-					</div>
-				</div>
+				<SearchBar
+					id="category-courses-search"
+					label="Search courses in this category"
+					bind:value={searchQuery}
+					placeholder="Search courses in this category..."
+					className="flex-1 max-w-md"
+					inputClass="w-full px-4 py-3 pl-10 bg-slate-800/50 border border-slate-600 rounded-lg text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+				/>
 
 				<!-- Controls -->
 				<div class="flex gap-4 items-center">
-					<select 
-						bind:value={sortBy}
-						class="px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
-					>
-						<option value="order">Default Order</option>
-						<option value="title">Alphabetical</option>
-						<option value="difficulty">By Difficulty</option>
-						<option value="newest">Newest First</option>
-					</select>
+					<FilterDropdown
+						id="category-courses-sort"
+						label="Sort courses in this category"
+						options={sortOptions}
+						selected={sortBy}
+						on:change={(e) => {
+							if (e.detail) sortBy = e.detail;
+						}}
+						selectClass="appearance-none px-4 pr-10 py-3 bg-slate-700 border border-slate-600 rounded-lg text-sm text-slate-50 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+					/>
 
 					<button 
 						on:click={() => showDescription = !showDescription}

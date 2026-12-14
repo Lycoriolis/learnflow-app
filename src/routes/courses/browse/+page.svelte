@@ -3,8 +3,16 @@
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import SearchBar from '$lib/components/shared/SearchBar.svelte';
+	import FilterDropdown from '$lib/components/shared/FilterDropdown.svelte';
 
 	export let data: PageData;
+
+	const sortOptions = [
+		{ value: 'name', label: 'Sort by Name' },
+		{ value: 'type', label: 'Sort by Type' },
+		{ value: 'lastModified', label: 'Sort by Date' }
+	];
 
 	// Tree view state
 	let expandedFolders = new Set<string>();
@@ -103,16 +111,14 @@
 		<!-- Search and Controls -->
 		<div class="flex flex-col md:flex-row gap-4 mb-6">
 			<!-- Search Bar -->
-			<div class="flex-1 relative">
-				<input 
-					bind:value={searchQuery}
-					placeholder="Search courses, categories, or content..."
-					class="w-full px-4 py-3 pl-12 bg-slate-800/50 border border-slate-600 rounded-lg text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
-				/>
-				<svg class="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-				</svg>
-			</div>
+			<SearchBar
+				id="browse-courses-search"
+				label="Search courses"
+				bind:value={searchQuery}
+				placeholder="Search courses, categories, or content..."
+				className="flex-1"
+				inputClass="w-full px-4 py-3 pl-10 bg-slate-800/50 border border-slate-600 rounded-lg text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+			/>
 
 			<!-- Controls -->
 			<div class="flex gap-2">
@@ -129,14 +135,16 @@
 					Collapse All
 				</button>
 				
-				<select 
-					bind:value={sortBy}
-					class="px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500"
-				>
-					<option value="name">Sort by Name</option>
-					<option value="type">Sort by Type</option>
-					<option value="lastModified">Sort by Date</option>
-				</select>
+				<FilterDropdown
+					id="browse-courses-sort"
+					label="Sort courses"
+					options={sortOptions}
+					selected={sortBy}
+					on:change={(e) => {
+						if (e.detail) sortBy = e.detail as 'name' | 'type' | 'lastModified';
+					}}
+					selectClass="appearance-none px-4 pr-10 py-3 bg-slate-700 border border-slate-600 rounded-lg text-sm font-medium text-slate-50 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+				/>
 			</div>
 		</div>
 	</header>

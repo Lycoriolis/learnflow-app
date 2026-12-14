@@ -4,9 +4,23 @@
   import Icon from '@iconify/svelte';
   import { exerciseBookmarkService, type ExerciseBookmark, type BookmarkCollection } from '$lib/services/exercises/exerciseBookmarkService';
   import { createEventDispatcher } from 'svelte';
+  import SearchBar from '$lib/components/shared/SearchBar.svelte';
+  import FilterDropdown from '$lib/components/shared/FilterDropdown.svelte';
 
   export let className = '';
   export let compact = false;
+
+  const sortOptions = [
+    { value: 'date', label: 'Sort by Date' },
+    { value: 'title', label: 'Sort by Title' },
+    { value: 'category', label: 'Sort by Category' },
+    { value: 'difficulty', label: 'Sort by Difficulty' }
+  ];
+
+  $: collectionOptions = collections.map((collection) => ({
+    value: collection.id,
+    label: collection.name
+  }));
 
   const dispatch = createEventDispatcher<{
     select: { bookmark: ExerciseBookmark };
@@ -293,46 +307,45 @@
     <!-- Search and Filters -->
     <div class="space-y-4">
       <!-- Search -->
-      <div class="relative">
-        <Icon icon="mdi:magnify" class="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-        <input
-          type="text"
-          bind:value={searchQuery}
-          placeholder="Search bookmarks..."
-          class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
-        />
-      </div>
+      <SearchBar
+        id="bookmarks-search"
+        label="Search bookmarks"
+        bind:value={searchQuery}
+        placeholder="Search bookmarks..."
+        inputClass="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+      />
 
       <!-- Filters Row -->
       <div class="flex flex-wrap gap-4 items-center">
         <!-- Collection Filter -->
-        <select
-          bind:value={selectedCollection}
-          class="block px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
-        >
-          <option value={null}>All Collections</option>
-          {#each collections as collection}
-            <option value={collection.id}>{collection.name}</option>
-          {/each}
-        </select>
+        <FilterDropdown
+          id="bookmarks-collection-filter"
+          label="Filter by collection"
+          options={collectionOptions}
+          placeholder="All Collections"
+          bind:selected={selectedCollection}
+          selectClass="block appearance-none pl-3 pr-10 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+        />
 
         <!-- Sort Options -->
-        <select
-          bind:value={sortBy}
-          class="block px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
-        >
-          <option value="date">Sort by Date</option>
-          <option value="title">Sort by Title</option>
-          <option value="category">Sort by Category</option>
-          <option value="difficulty">Sort by Difficulty</option>
-        </select>
+        <FilterDropdown
+          id="bookmarks-sort-by"
+          label="Sort bookmarks"
+          options={sortOptions}
+          selected={sortBy}
+          on:change={(e) => {
+            if (e.detail) sortBy = e.detail as 'date' | 'title' | 'category' | 'difficulty';
+          }}
+          selectClass="block appearance-none pl-3 pr-10 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+        />
 
         <button
           on:click={() => sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'}
           class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
           title="Toggle sort order"
+          aria-label="Toggle sort order"
         >
-          <Icon icon={sortOrder === 'asc' ? 'mdi:sort-ascending' : 'mdi:sort-descending'} class="h-5 w-5" />
+          <Icon icon={sortOrder === 'asc' ? 'mdi:sort-ascending' : 'mdi:sort-descending'} class="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
@@ -377,15 +390,17 @@
         </div>
         <div class="flex items-center space-x-2">
           {#if collections.length > 0}
-            <select
-              on:change={(e) => bulkAddToCollection(e.currentTarget.value)}
-              class="text-sm border border-blue-300 dark:border-blue-700 rounded px-2 py-1"
-            >
-              <option value="">Add to collection...</option>
-              {#each collections as collection}
-                <option value={collection.id}>{collection.name}</option>
-              {/each}
-            </select>
+            <FilterDropdown
+              id="bookmarks-bulk-collection"
+              label="Add selected bookmarks to collection"
+              options={collectionOptions}
+              placeholder="Add to collection..."
+              selected={null}
+              on:change={(e) => {
+                if (e.detail) bulkAddToCollection(e.detail);
+              }}
+              selectClass="appearance-none text-sm border border-blue-300 dark:border-blue-700 rounded pl-2 pr-8 py-1 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+            />
           {/if}
           <button
             on:click={bulkDelete}
@@ -437,6 +452,7 @@
                   type="checkbox"
                   checked={selectedBookmarks.has(bookmark.id)}
                   on:change={() => toggleBookmarkSelection(bookmark.id)}
+                  aria-label={`Select bookmark ${bookmark.title}`}
                   class="mt-1 h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
                 />
                 <div class="flex-1 min-w-0">
