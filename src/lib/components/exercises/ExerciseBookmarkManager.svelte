@@ -4,6 +4,7 @@
   import Icon from '@iconify/svelte';
   import { exerciseBookmarkService, type ExerciseBookmark, type BookmarkCollection } from '$lib/services/exercises/exerciseBookmarkService';
   import { createEventDispatcher } from 'svelte';
+  import AccessibleModal from '$lib/components/shared/AccessibleModal.svelte';
 
   export let className = '';
   export let compact = false;
@@ -496,53 +497,59 @@
 </div>
 
 <!-- Create Collection Modal -->
-{#if showCreateCollection}
-  <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4">
-      <div class="p-6">
-        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Create New Collection</h3>
-        <div class="space-y-4">
-          <div>
-            <label for="collection-name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Collection Name
-            </label>
-            <input
-              id="collection-name"
-              type="text"
-              bind:value={newCollectionName}
-              placeholder="Enter collection name"
-              class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
-            />
-          </div>
-          <div>
-            <label for="collection-description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Description (optional)
-            </label>
-            <textarea
-              id="collection-description"
-              bind:value={newCollectionDescription}
-              placeholder="Enter collection description"
-              rows="3"
-              class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
-            ></textarea>
-          </div>
-        </div>
-        <div class="flex items-center justify-end space-x-3 mt-6">
-          <button
-            on:click={() => showCreateCollection = false}
-            class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-          >
-            Cancel
-          </button>
-          <button
-            on:click={createCollection}
-            disabled={!newCollectionName.trim()}
-            class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-md"
-          >
-            Create
-          </button>
-        </div>
+<AccessibleModal
+  open={showCreateCollection}
+  onClose={() => (showCreateCollection = false)}
+  ariaLabelledBy="create-collection-modal-title"
+  dialogClass="w-full max-w-md"
+  panelClass="bg-white dark:bg-gray-800 rounded-lg shadow-xl"
+>
+  <div class="p-6">
+    <h3 id="create-collection-modal-title" class="text-lg font-medium text-gray-900 dark:text-white mb-4">
+      Create New Collection
+    </h3>
+    <div class="space-y-4">
+      <div>
+        <label for="collection-name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          Collection Name
+        </label>
+        <input
+          id="collection-name"
+          type="text"
+          bind:value={newCollectionName}
+          placeholder="Enter collection name"
+          class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+        />
+      </div>
+      <div>
+        <label for="collection-description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          Description (optional)
+        </label>
+        <textarea
+          id="collection-description"
+          bind:value={newCollectionDescription}
+          placeholder="Enter collection description"
+          rows="3"
+          class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+        ></textarea>
       </div>
     </div>
+    <div class="flex items-center justify-end space-x-3 mt-6">
+      <button
+        type="button"
+        on:click={() => (showCreateCollection = false)}
+        class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        on:click={createCollection}
+        disabled={!newCollectionName.trim()}
+        class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-md"
+      >
+        Create
+      </button>
+    </div>
   </div>
-{/if}
+</AccessibleModal>

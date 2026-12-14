@@ -4,6 +4,7 @@
 	import { browser } from '$app/environment';
 	import { onMount, onDestroy, tick } from 'svelte';
 	import EnhancedMarkdownRenderer from '$lib/components/EnhancedMarkdownRenderer.svelte';
+	import AccessibleDrawer from '$lib/components/shared/AccessibleDrawer.svelte';
 	import { processCourseCallouts } from '$lib/utils/markdown.ts';
 	import slugify from 'slugify';
 	import { user } from '$lib/stores/authStore';
@@ -558,7 +559,13 @@
 						<span>Save for offline</span>
 					</button>
 					{#if tocItems.length}
-						<button type="button" class="ghost mobile-only" on:click={toggleMobileToc} aria-expanded={mobileTocOpen}>
+						<button
+							type="button"
+							class="ghost mobile-only"
+							on:click={toggleMobileToc}
+							aria-expanded={mobileTocOpen}
+							aria-controls="lesson-toc-drawer"
+						>
 							<i class="fa-solid fa-list"></i>
 							<span>Table of contents</span>
 						</button>
@@ -566,10 +573,6 @@
 				</div>
 			</div>
 		</section>
-
-		{#if mobileTocOpen}
-			<div class="lesson-toc-overlay" on:click={closeMobileToc}></div>
-		{/if}
 
 		<section class="lesson-shell">
 			<article class="lesson-article" bind:this={articleElement}>
@@ -636,11 +639,25 @@
 			</article>
 
 			{#if tocItems.length}
-				<aside class={`lesson-toc ${mobileTocOpen ? 'mobile-open' : ''}`}>
+				<AccessibleDrawer
+					id="lesson-toc-drawer"
+					open={mobileTocOpen}
+					onClose={closeMobileToc}
+					mobileBreakpoint={1280}
+					ariaLabelledBy="lesson-toc-title"
+					drawerClass="lesson-toc"
+					openClass="mobile-open"
+					backdropClass="lesson-toc-overlay"
+				>
 					<div class="toc-card">
 						<div class="toc-header">
-							<h2>On this page</h2>
-							<button type="button" class="toc-close" on:click={closeMobileToc}>
+							<h2 id="lesson-toc-title">On this page</h2>
+							<button
+								type="button"
+								class="toc-close"
+								on:click={closeMobileToc}
+								aria-label="Close table of contents"
+							>
 								<i class="fa-solid fa-xmark"></i>
 							</button>
 						</div>
@@ -656,7 +673,7 @@
 							{/each}
 						</nav>
 					</div>
-				</aside>
+				</AccessibleDrawer>
 			{/if}
 		</section>
 
@@ -948,55 +965,55 @@
 		@apply text-base font-semibold text-slate-50;
 	}
 
-	.lesson-toc {
+	.lesson-page :global(.lesson-toc) {
 		@apply hidden xl:block;
 	}
 
-	.lesson-toc .toc-card {
+	:global(.lesson-toc) .toc-card {
 		@apply sticky top-24 rounded-3xl border border-slate-800/80 bg-slate-900/70 p-5 backdrop-blur;
 	}
 
-	.lesson-toc .toc-header {
+	:global(.lesson-toc) .toc-header {
 		@apply mb-4 flex items-center justify-between;
 	}
 
-	.lesson-toc .toc-header h2 {
+	:global(.lesson-toc) .toc-header h2 {
 		@apply text-sm font-semibold uppercase tracking-wide text-slate-300;
 	}
 
-	.lesson-toc .toc-close {
+	:global(.lesson-toc) .toc-close {
 		@apply inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-800 text-slate-200 transition hover:bg-slate-700;
 	}
 
-	.lesson-toc .toc-list {
+	:global(.lesson-toc) .toc-list {
 		@apply flex flex-col gap-1;
 	}
 
-	.lesson-toc .toc-item {
+	:global(.lesson-toc) .toc-item {
 		@apply w-full rounded-xl px-3 py-2 text-left text-sm text-slate-300 transition hover:bg-slate-800;
 	}
 
-	.lesson-toc .toc-item.level-3 {
+	:global(.lesson-toc) .toc-item.level-3 {
 		@apply pl-6 text-xs;
 	}
 
-	.lesson-toc .toc-item.level-4 {
+	:global(.lesson-toc) .toc-item.level-4 {
 		@apply pl-8 text-xs;
 	}
 
-	.lesson-toc .toc-item.active {
+	:global(.lesson-toc) .toc-item.active {
 		@apply bg-cyan-500/20 text-cyan-200;
 	}
 
-	.lesson-toc.mobile-open {
+	.lesson-page :global(.lesson-toc.mobile-open) {
 		@apply fixed inset-y-0 right-0 z-40 block w-72 overflow-y-auto bg-slate-950/95 px-5 py-6 shadow-2xl backdrop-blur;
 	}
 
-	.lesson-toc.mobile-open .toc-card {
+	:global(.lesson-toc.mobile-open) .toc-card {
 		@apply relative top-auto border border-slate-800/80;
 	}
 
-	.lesson-toc-overlay {
+	.lesson-page :global(.lesson-toc-overlay) {
 		@apply fixed inset-0 z-30 bg-slate-950/70 backdrop-blur;
 	}
 
@@ -1029,7 +1046,7 @@
 	}
 
 	@media (max-width: 1279px) {
-		.lesson-toc {
+		.lesson-page :global(.lesson-toc) {
 			@apply hidden;
 		}
 	}

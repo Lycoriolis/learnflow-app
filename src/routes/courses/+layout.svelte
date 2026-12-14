@@ -2,6 +2,7 @@
 	import type { LayoutData } from './$types';
 	import { page } from '$app/stores';
 	import { onMount } from 'svelte';
+	import AccessibleDrawer from '$lib/components/shared/AccessibleDrawer.svelte';
 
 	export let data: LayoutData;
 
@@ -18,9 +19,12 @@
 		if (typeof window === 'undefined') return;
 		const mediaQuery = window.matchMedia('(max-width: 1199px)');
 		const updateViewportState = () => {
+			const wasMobile = isMobileViewport;
 			isMobileViewport = mediaQuery.matches;
 			if (!isMobileViewport) {
 				sidebarOpen = true;
+			} else if (!wasMobile) {
+				sidebarOpen = false;
 			}
 		};
 		updateViewportState();
@@ -80,11 +84,15 @@
 			<span>Lessons</span>
 		</button>
 
-		{#if sidebarOpen && isMobileViewport}
-			<div class="sidebar-overlay" on:click={() => (sidebarOpen = false)}></div>
-		{/if}
-
-		<aside id="course-sidebar" class:open={sidebarOpen}>
+		<AccessibleDrawer
+			id="course-sidebar"
+			open={sidebarOpen}
+			isMobile={isMobileViewport}
+			onClose={() => (sidebarOpen = false)}
+			ariaLabelledBy="course-sidebar-title"
+			openClass="open"
+			backdropClass="sidebar-overlay"
+		>
 			<div class="sidebar-inner">
 				<div class="sidebar-header">
 					<div class="header-top">
@@ -96,7 +104,7 @@
 							<i class="fa-solid fa-xmark"></i>
 						</button>
 					</div>
-					<h2>{data.currentCourseOverview.title || 'Course lessons'}</h2>
+					<h2 id="course-sidebar-title">{data.currentCourseOverview.title || 'Course lessons'}</h2>
 					{#if data.currentCourseOverview.description}
 						<p class="course-summary">{data.currentCourseOverview.description}</p>
 					{/if}
@@ -163,7 +171,7 @@
 					{/if}
 				</nav>
 			</div>
-		</aside>
+		</AccessibleDrawer>
 	{/if}
 
 	<main class="course-main-content" class:with-sidebar={hasSidebar}>
@@ -207,7 +215,7 @@
 		box-shadow: 0 10px 24px -16px rgba(13, 148, 136, 0.6);
 	}
 
-	.sidebar-overlay {
+	.course-layout-container :global(.sidebar-overlay) {
 		position: fixed;
 		inset: 0;
 		background: rgba(15, 23, 42, 0.5);
@@ -215,7 +223,7 @@
 		z-index: 39;
 	}
 
-	#course-sidebar {
+	.course-layout-container :global(#course-sidebar) {
 		width: 280px;
 		flex-shrink: 0;
 		height: calc(100vh - 80px);
@@ -232,7 +240,7 @@
 		z-index: 40;
 	}
 
-	#course-sidebar .sidebar-inner {
+	:global(#course-sidebar) .sidebar-inner {
 		display: flex;
 		flex-direction: column;
 		height: 100%;
@@ -515,7 +523,7 @@
 			padding: 0 1rem 3rem;
 		}
 
-		#course-sidebar {
+		.course-layout-container :global(#course-sidebar) {
 			position: fixed;
 			top: 16px;
 			bottom: 16px;
@@ -524,12 +532,14 @@
 			height: auto;
 			transform: translateY(20px);
 			opacity: 0;
+			visibility: hidden;
 			pointer-events: none;
 		}
 
-		#course-sidebar.open {
+		.course-layout-container :global(#course-sidebar.open) {
 			transform: translateY(0);
 			opacity: 1;
+			visibility: visible;
 			pointer-events: auto;
 		}
 
@@ -547,12 +557,12 @@
 	}
 
 	@media (max-width: 720px) {
-		#course-sidebar {
+		.course-layout-container :global(#course-sidebar) {
 			left: 12px;
 			right: 12px;
 		}
 
-		#course-sidebar .sidebar-inner {
+		:global(#course-sidebar) .sidebar-inner {
 			padding: 1.2rem;
 		}
 

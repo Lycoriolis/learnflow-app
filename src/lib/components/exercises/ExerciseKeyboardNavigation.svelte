@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy, createEventDispatcher } from 'svelte';
   import { browser } from '$app/environment';
+  import AccessibleModal from '$lib/components/shared/AccessibleModal.svelte';
 
   export let enabled = true;
   export let exercises: any[] = [];
@@ -61,6 +62,12 @@
     return Math.max(0, Math.min(newIndex, totalExercises - 1));
   }
 
+  function closeKeyboardHelp() {
+    if (!keyboardHelpVisible) return;
+    keyboardHelpVisible = false;
+    announceAction('Keyboard help closed');
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     if (!enabled || !browser) return;
 
@@ -68,6 +75,19 @@
     if (event.target instanceof HTMLInputElement || 
         event.target instanceof HTMLTextAreaElement || 
         event.target instanceof HTMLSelectElement) {
+      return;
+    }
+
+    if (keyboardHelpVisible) {
+      if (event.code === 'F1') {
+        closeKeyboardHelp();
+        event.preventDefault();
+        event.stopPropagation();
+      } else if (event.code === 'Escape') {
+        closeKeyboardHelp();
+        event.preventDefault();
+        event.stopPropagation();
+      }
       return;
     }
 
@@ -146,15 +166,14 @@
         break;
       
       case 'F1':
-        keyboardHelpVisible = !keyboardHelpVisible;
-        announceAction(keyboardHelpVisible ? 'Keyboard help opened' : 'Keyboard help closed');
+        keyboardHelpVisible = true;
+        announceAction('Keyboard help opened');
         handled = true;
         break;
       
       case 'Escape':
         if (keyboardHelpVisible) {
-          keyboardHelpVisible = false;
-          announceAction('Keyboard help closed');
+          closeKeyboardHelp();
           handled = true;
         }
         break;
@@ -221,93 +240,91 @@
 </div>
 
 <!-- Keyboard Help Modal -->
-{#if keyboardHelpVisible}
-  <div
-    class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-    role="dialog"
-    aria-labelledby="keyboard-help-title"
-    aria-modal="true"
-  >
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
-      <div class="p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h2 id="keyboard-help-title" class="text-xl font-semibold text-gray-900 dark:text-white">
-            Keyboard Shortcuts
-          </h2>
-          <button
-            on:click={() => keyboardHelpVisible = false}
-            class="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
-            aria-label="Close keyboard help"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
-        </div>
-        
-        <div class="space-y-6">
-          <div>
-            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-3">Navigation</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-              <div class="flex items-center justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Move up</span>
-                <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">↑ or K</kbd>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Move down</span>
-                <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">↓ or J</kbd>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Move left</span>
-                <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">← or H</kbd>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Move right</span>
-                <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">→ or L</kbd>
-              </div>
-            </div>
+<AccessibleModal
+  open={keyboardHelpVisible}
+  onClose={closeKeyboardHelp}
+  ariaLabelledBy="keyboard-help-title"
+  dialogClass="w-full max-w-2xl"
+  panelClass="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-h-[80vh] overflow-y-auto"
+>
+  <div class="p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="keyboard-help-title" class="text-xl font-semibold text-gray-900 dark:text-white">
+        Keyboard Shortcuts
+      </h2>
+      <button
+        type="button"
+        on:click={closeKeyboardHelp}
+        class="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+        aria-label="Close keyboard help"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="space-y-6">
+      <div>
+        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-3">Navigation</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Move up</span>
+            <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">↑ or K</kbd>
           </div>
-          
-          <div>
-            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-3">Actions</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-              <div class="flex items-center justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Open exercise</span>
-                <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">Enter or Space</kbd>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Toggle bookmark</span>
-                <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">Ctrl+B</kbd>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Search</span>
-                <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">/</kbd>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Filter</span>
-                <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">F</kbd>
-              </div>
-            </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Move down</span>
+            <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">↓ or J</kbd>
           </div>
-          
-          <div>
-            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-3">Help</h3>
-            <div class="text-sm">
-              <div class="flex items-center justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Show/hide this help</span>
-                <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">F1</kbd>
-              </div>
-            </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Move left</span>
+            <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">← or H</kbd>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Move right</span>
+            <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">→ or L</kbd>
           </div>
         </div>
-        
-        <div class="mt-6 text-xs text-gray-500 dark:text-gray-400">
-          <p>Navigate through exercises using the keyboard for improved accessibility and efficiency.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-3">Actions</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Open exercise</span>
+            <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">Enter or Space</kbd>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Toggle bookmark</span>
+            <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">Ctrl+B</kbd>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Search</span>
+            <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">/</kbd>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Filter</span>
+            <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">F</kbd>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-3">Help</h3>
+        <div class="text-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Show/hide this help</span>
+            <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">F1</kbd>
+          </div>
         </div>
       </div>
     </div>
+
+    <div class="mt-6 text-xs text-gray-500 dark:text-gray-400">
+      <p>Navigate through exercises using the keyboard for improved accessibility and efficiency.</p>
+    </div>
   </div>
-{/if}
+</AccessibleModal>
 
 <style>
   kbd {
