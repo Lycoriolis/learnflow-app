@@ -10,7 +10,8 @@ const authRequiredPaths = [
   '/api/recommendations',
   '/api/activities',
   '/api/progress',
-  '/api/users'
+  '/api/users',
+  '/api/topic'
 ];
 
 const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
