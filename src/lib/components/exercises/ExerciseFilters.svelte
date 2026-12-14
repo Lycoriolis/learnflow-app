@@ -2,6 +2,7 @@
   import { createEventDispatcher } from 'svelte';
   import { slide } from 'svelte/transition';
   import Icon from '@iconify/svelte';
+  import FormField from '$lib/components/shared/FormField.svelte';
   
   export let isOpen = false;
   export let searchQuery = '';
@@ -210,14 +211,15 @@
 
         <!-- Sort Order -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <span id="exercise-sort-order-label" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Order
-          </label>
+          </span>
           <button
             on:click={toggleSortOrder}
+            aria-label={`Sort order: ${sortOrder === 'asc' ? 'Ascending' : 'Descending'}`}
             class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 flex items-center justify-center gap-2"
           >
-            <Icon icon={sortOrder === 'asc' ? 'mdi:sort-ascending' : 'mdi:sort-descending'} class="h-4 w-4" />
+            <Icon icon={sortOrder === 'asc' ? 'mdi:sort-ascending' : 'mdi:sort-descending'} class="h-4 w-4" aria-hidden="true" />
             {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
           </button>
         </div>
@@ -225,10 +227,12 @@
 
       <!-- Tags Filter -->
       {#if availableTags.length > 0}
-        <div class="mb-4">
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Tags
-          </label>
+        <FormField
+          label="Tags"
+          group={true}
+          className="mb-4"
+          labelClass="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+        >
           <div class="flex flex-wrap gap-2">
             {#each availableTags as tag}
               <button
@@ -241,12 +245,12 @@
               >
                 {tag}
                 {#if selectedTags.includes(tag)}
-                  <Icon icon="mdi:check" class="ml-1 h-3 w-3" />
+                  <Icon icon="mdi:check" class="ml-1 h-3 w-3" aria-hidden="true" />
                 {/if}
               </button>
             {/each}
           </div>
-        </div>
+        </FormField>
       {/if}
 
       <!-- Clear Filters -->

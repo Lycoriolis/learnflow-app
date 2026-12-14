@@ -5,6 +5,14 @@
   import { exerciseRecommendationService, type SearchResult } from '$lib/services/exercises/exerciseRecommendationService';
   import { exerciseContentService } from '$lib/services/exercises/exerciseContentService';
   import type { ServerContentNode } from '$lib/server/contentService';
+  import FormField from '$lib/components/shared/FormField.svelte';
+  import FilterDropdown from '$lib/components/shared/FilterDropdown.svelte';
+
+  const difficultyOptions = [
+    { value: 'beginner', label: 'Beginner' },
+    { value: 'intermediate', label: 'Intermediate' },
+    { value: 'advanced', label: 'Advanced' }
+  ];
 
   export let className = '';
   export let placeholder = 'Search exercises...';
@@ -336,68 +344,66 @@
     <div class="mt-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Category Filter -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Category
-          </label>
-          <select
-            bind:value={searchFilters.category}
-            class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-600 dark:text-white text-sm"
-          >
-            <option value="">Any Category</option>
-            {#each availableCategories as category}
-              <option value={category}>{category}</option>
-            {/each}
-          </select>
-        </div>
+        <FilterDropdown
+          id="exercise-search-category"
+          label="Category"
+          showLabel={true}
+          options={availableCategories}
+          placeholder="Any Category"
+          selected={searchFilters.category || null}
+          on:change={(e) => (searchFilters.category = e.detail ?? '')}
+          selectClass="block w-full appearance-none pl-3 pr-10 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-white dark:bg-gray-600 text-gray-900 dark:text-white text-sm"
+        />
 
         <!-- Difficulty Filter -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Difficulty
-          </label>
-          <select
-            bind:value={searchFilters.difficulty}
-            class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-600 dark:text-white text-sm"
-          >
-            <option value="">Any Difficulty</option>
-            <option value="beginner">Beginner</option>
-            <option value="intermediate">Intermediate</option>
-            <option value="advanced">Advanced</option>
-          </select>
-        </div>
+        <FilterDropdown
+          id="exercise-search-difficulty"
+          label="Difficulty"
+          showLabel={true}
+          options={difficultyOptions}
+          placeholder="Any Difficulty"
+          selected={searchFilters.difficulty || null}
+          on:change={(e) => (searchFilters.difficulty = e.detail ?? '')}
+          selectClass="block w-full appearance-none pl-3 pr-10 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-white dark:bg-gray-600 text-gray-900 dark:text-white text-sm"
+        />
 
         <!-- Time Range -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Duration (minutes)
-          </label>
+        <FormField label="Duration (minutes)" group={true}>
           <div class="flex items-center space-x-2">
-            <input
-              type="number"
-              bind:value={searchFilters.estimatedTime.min}
-              min="0"
-              max="120"
-              class="block w-full px-2 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-600 dark:text-white text-sm"
-              placeholder="Min"
-            />
-            <span class="text-gray-500 dark:text-gray-400">-</span>
-            <input
-              type="number"
-              bind:value={searchFilters.estimatedTime.max}
-              min="0"
-              max="120"
-              class="block w-full px-2 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-600 dark:text-white text-sm"
-              placeholder="Max"
-            />
+            <div class="flex-1">
+              <label for="exercise-duration-min" class="sr-only">
+                Minimum duration (minutes)
+              </label>
+              <input
+                id="exercise-duration-min"
+                type="number"
+                bind:value={searchFilters.estimatedTime.min}
+                min="0"
+                max="120"
+                class="block w-full px-2 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-600 dark:text-white text-sm"
+                placeholder="Min"
+              />
+            </div>
+            <span class="text-gray-500 dark:text-gray-400" aria-hidden="true">-</span>
+            <div class="flex-1">
+              <label for="exercise-duration-max" class="sr-only">
+                Maximum duration (minutes)
+              </label>
+              <input
+                id="exercise-duration-max"
+                type="number"
+                bind:value={searchFilters.estimatedTime.max}
+                min="0"
+                max="120"
+                class="block w-full px-2 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-600 dark:text-white text-sm"
+                placeholder="Max"
+              />
+            </div>
           </div>
-        </div>
+        </FormField>
 
         <!-- Include Completed -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Options
-          </label>
+        <FormField label="Options" group={true}>
           <label class="flex items-center">
             <input
               type="checkbox"
@@ -406,15 +412,17 @@
             />
             <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Include completed</span>
           </label>
-        </div>
+        </FormField>
       </div>
 
       <!-- Tags Filter -->
       {#if availableTags.length > 0}
-        <div class="mt-4">
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Tags
-          </label>
+        <FormField
+          label="Tags"
+          group={true}
+          className="mt-4"
+          labelClass="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+        >
           <div class="flex flex-wrap gap-2">
             {#each availableTags.slice(0, 10) as tag}
               <button
@@ -425,12 +433,12 @@
                     : 'bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-500'
                 }"
               >
-                <Icon icon="mdi:tag" class="h-3 w-3 mr-1" />
+                <Icon icon="mdi:tag" class="h-3 w-3 mr-1" aria-hidden="true" />
                 {tag}
               </button>
             {/each}
           </div>
-        </div>
+        </FormField>
       {/if}
 
       <!-- Filter Actions -->

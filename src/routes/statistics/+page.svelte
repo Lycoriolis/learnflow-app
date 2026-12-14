@@ -67,8 +67,8 @@
     </div>
     <div class="space-y-4">
       <div class="flex items-center space-x-4">
-        <label class="font-medium">View by:</label>
-        <select bind:value={unit} class="rounded border-gray-300 p-2 bg-white dark:bg-gray-800">
+        <label for="statistics-time-unit" class="font-medium">View by:</label>
+        <select id="statistics-time-unit" bind:value={unit} class="rounded border-gray-300 p-2 bg-white dark:bg-gray-800">
           <option value="day">Daily</option>
           <option value="week">Weekly</option>
           <option value="month">Monthly</option>

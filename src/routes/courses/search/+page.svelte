@@ -4,8 +4,18 @@
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import CourseCard from '$lib/components/CourseCard.svelte';
+	import SearchBar from '$lib/components/shared/SearchBar.svelte';
+	import FilterDropdown from '$lib/components/shared/FilterDropdown.svelte';
+	import FormField from '$lib/components/shared/FormField.svelte';
 
 	export let data: PageData;
+
+	const sortOptions = [
+		{ value: 'relevance', label: 'Most Relevant' },
+		{ value: 'title', label: 'Alphabetical' },
+		{ value: 'difficulty', label: 'By Difficulty' },
+		{ value: 'newest', label: 'Newest First' }
+	];
 
 	// Search state
 	let query = '';
@@ -324,25 +334,38 @@
 
 					{#if showAdvancedFilters}
 						<div class="space-y-4">
-							<div>
-								<label class="block text-sm font-medium text-slate-300 mb-2">
-									Estimated Time (minutes)
-								</label>
+							<FormField
+								label="Estimated Time (minutes)"
+								group={true}
+								labelClass="block text-sm font-medium text-slate-300 mb-2"
+							>
 								<div class="flex gap-2">
-									<input 
-										bind:value={estimatedTimeMin}
-										placeholder="Min"
-										type="number"
-										class="flex-1 px-3 py-2 bg-slate-700 border border-slate-600 rounded text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
-									/>
-									<input 
-										bind:value={estimatedTimeMax}
-										placeholder="Max"
-										type="number"
-										class="flex-1 px-3 py-2 bg-slate-700 border border-slate-600 rounded text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
-									/>
+									<div class="flex-1">
+										<label for="courses-search-time-min" class="sr-only">
+											Minimum estimated time (minutes)
+										</label>
+										<input 
+											id="courses-search-time-min"
+											bind:value={estimatedTimeMin}
+											placeholder="Min"
+											type="number"
+											class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+										/>
+									</div>
+									<div class="flex-1">
+										<label for="courses-search-time-max" class="sr-only">
+											Maximum estimated time (minutes)
+										</label>
+										<input 
+											id="courses-search-time-max"
+											bind:value={estimatedTimeMax}
+											placeholder="Max"
+											type="number"
+											class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+										/>
+									</div>
 								</div>
-							</div>
+							</FormField>
 						</div>
 					{/if}
 				</div>
@@ -353,16 +376,15 @@
 				<!-- Search Bar -->
 				<div class="mb-6">
 					<div class="relative">
-						<input 
+						<SearchBar
+							id="courses-advanced-search"
+							label="Search courses, content, and tags"
 							bind:value={query}
 							placeholder="Search courses, content, tags..."
-							class="w-full px-6 py-4 pl-14 bg-slate-800/50 border border-slate-600 rounded-xl text-lg text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+							inputClass="w-full px-6 py-4 pl-12 bg-slate-800/50 border border-slate-600 rounded-xl text-lg text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
 						/>
-						<svg class="absolute left-5 top-1/2 transform -translate-y-1/2 h-6 w-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-						</svg>
 						{#if isSearching}
-							<div class="absolute right-4 top-1/2 transform -translate-y-1/2">
+							<div class="absolute right-4 top-1/2 transform -translate-y-1/2" aria-hidden="true">
 								<div class="animate-spin rounded-full h-6 w-6 border-b-2 border-red-500"></div>
 							</div>
 						{/if}
@@ -417,16 +439,19 @@
 					</div>
 
 					{#if totalResults > 0}
-						<select 
-							bind:value={sortBy}
-							on:change={performSearch}
-							class="px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-						>
-							<option value="relevance">Most Relevant</option>
-							<option value="title">Alphabetical</option>
-							<option value="difficulty">By Difficulty</option>
-							<option value="newest">Newest First</option>
-						</select>
+						<FilterDropdown
+							id="courses-search-sort"
+							label="Sort search results"
+							options={sortOptions}
+							selected={sortBy}
+							on:change={(e) => {
+								if (e.detail) {
+									sortBy = e.detail;
+									performSearch();
+								}
+							}}
+							selectClass="appearance-none px-4 pr-10 py-2 bg-slate-700 border border-slate-600 rounded-lg text-sm text-slate-50 focus:outline-none focus:ring-2 focus:ring-red-500"
+						/>
 					{/if}
 				</div>
 

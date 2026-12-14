@@ -95,8 +95,8 @@
       <div class="p-6 bg-gradient-to-br from-white via-indigo-50/30 dark:from-gray-900 dark:via-indigo-950/10 to-red-50/20 dark:to-red-950/5 border-r border-gray-200 dark:border-gray-800">
         <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 h-full flex flex-col">
           <div class="flex items-center justify-between mb-4">
-            <label class="text-sm font-medium text-gray-700 dark:text-gray-200 flex items-center">
-              <i class="fas fa-edit mr-2 text-indigo-500"></i> Your Notes
+            <label for="notepad" class="text-sm font-medium text-gray-700 dark:text-gray-200 flex items-center">
+              <i class="fas fa-edit mr-2 text-indigo-500" aria-hidden="true"></i> Your Notes
             </label>
             <div class="text-xs text-gray-500 dark:text-gray-400">
               {note.length} characters
@@ -116,9 +116,9 @@
       {#if showPreview}
         <div class="p-6 bg-gradient-to-br from-indigo-50/50 via-red-50/30 dark:from-indigo-950/20 dark:via-red-950/10 to-white dark:to-gray-900">
           <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 h-full flex flex-col">
-            <label class="mb-4 text-sm font-medium text-gray-700 dark:text-gray-200 flex items-center">
-              <i class="fas fa-eye mr-2 text-red-500"></i> Live Preview
-            </label>
+            <h2 class="mb-4 text-sm font-medium text-gray-700 dark:text-gray-200 flex items-center">
+              <i class="fas fa-eye mr-2 text-red-500" aria-hidden="true"></i> Live Preview
+            </h2>
             <div class="flex-1 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4 overflow-auto shadow-inner prose dark:prose-invert max-w-none">
               <EnhancedMarkdownRenderer content={note} />
             </div>

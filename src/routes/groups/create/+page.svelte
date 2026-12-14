@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import FormField from '$lib/components/shared/FormField.svelte';
   let name = '';
   let description = '';
   let topic = '';
@@ -46,42 +47,38 @@
 <div class="max-w-xl mx-auto py-10 px-4">
   <h1 class="text-3xl font-bold mb-6 text-gray-900 dark:text-white">Create a New Group</h1>
   <form on:submit|preventDefault={createGroup} class="space-y-6 bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-    <div>
-      <label class="block text-sm font-medium mb-1">Group Name</label>
+    <FormField id="group-name" label="Group Name" labelClass="block text-sm font-medium mb-1">
       <input 
+        id="group-name"
         class="w-full rounded border-gray-300 dark:border-gray-600 p-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white" 
         bind:value={name} 
         required 
-        aria-label="Group name"
       />
-    </div>
-    <div>
-      <label class="block text-sm font-medium mb-1">Description</label>
+    </FormField>
+    <FormField id="group-description" label="Description" labelClass="block text-sm font-medium mb-1">
       <textarea 
+        id="group-description"
         class="w-full rounded border-gray-300 dark:border-gray-600 p-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white" 
         bind:value={description} 
         rows="3" 
         required
-        aria-label="Group description"
       ></textarea>
-    </div>
-    <div>
-      <label class="block text-sm font-medium mb-1">Topic</label>
+    </FormField>
+    <FormField id="group-topic" label="Topic" labelClass="block text-sm font-medium mb-1">
       <input 
+        id="group-topic"
         class="w-full rounded border-gray-300 dark:border-gray-600 p-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white" 
         bind:value={topic} 
         required 
-        aria-label="Group topic"
       />
-    </div>
-    <div>
-      <label class="block text-sm font-medium mb-1">Image URL (optional)</label>
+    </FormField>
+    <FormField id="group-image" label="Image URL (optional)" labelClass="block text-sm font-medium mb-1">
       <input 
+        id="group-image"
         class="w-full rounded border-gray-300 dark:border-gray-600 p-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white" 
         bind:value={image} 
-        aria-label="Group image URL"
       />
-    </div>
+    </FormField>
     <div class="flex items-center gap-2">
       <input type="checkbox" id="isPublic" bind:checked={isPublic} />
       <label for="isPublic" class="text-sm">Public group (anyone can join)</label>

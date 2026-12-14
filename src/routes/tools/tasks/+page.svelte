@@ -3,6 +3,23 @@
   import { onMount } from 'svelte';
   import { fade, fly, scale, slide } from 'svelte/transition';
   import { quintOut, cubicOut, bounceOut, elasticOut } from 'svelte/easing';
+  import SearchBar from '$lib/components/shared/SearchBar.svelte';
+  import FilterDropdown from '$lib/components/shared/FilterDropdown.svelte';
+
+  const priorityOptions = [
+    { value: 'all', label: 'All Priorities' },
+    { value: '1', label: 'Low' },
+    { value: '2', label: 'Medium-Low' },
+    { value: '3', label: 'Medium' },
+    { value: '4', label: 'High' },
+    { value: '5', label: 'Critical' }
+  ];
+
+  const sortOptions = [
+    { value: 'createdAt', label: 'Created' },
+    { value: 'deadline', label: 'Deadline' },
+    { value: 'emergency', label: 'Priority' }
+  ];
 
   let selectedId: string | null = null;
   let editing = false;
@@ -51,7 +68,7 @@
     return sortDir === 'asc' ? aVal - bVal : bVal - aVal;
   });
 
-  $: uniqueTags = [...new Set(allTodos.map(t => t.tag).filter(Boolean))];
+  $: uniqueTags = [...new Set(allTodos.map(t => t.tag).filter((tag): tag is string => Boolean(tag)))];
   $: completedCount = allTodos.filter(t => t.completed).length;
   $: totalCount = allTodos.length;
   $: progressPercentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
@@ -258,53 +275,50 @@
       
       <!-- Search and filter bar -->
       <div class="space-y-3">
-        <div class="relative">
-          <i class="fas fa-search absolute left-3.5 top-3 text-gray-400 dark:text-gray-500"></i>
-          <input 
-            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 transition text-sm" 
-            placeholder="Search tasks..." 
-            bind:value={searchTerm}
-          />
-        </div>
+        <SearchBar
+          id="tasks-search"
+          label="Search tasks"
+          placeholder="Search tasks..."
+          bind:value={searchTerm}
+          inputClass="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 transition text-sm"
+        />
         
-        <div class="flex flex-wrap gap-2">
-          <select 
-            class="text-xs px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 cursor-pointer"
-            bind:value={filterEmergency}
-          >
-            <option value="all">All Priorities</option>
-            <option value="1">Low</option>
-            <option value="2">Medium-Low</option>
-            <option value="3">Medium</option>
-            <option value="4">High</option>
-            <option value="5">Critical</option>
-          </select>
+        <div class="flex flex-wrap gap-2 items-center">
+          <FilterDropdown
+            id="tasks-priority-filter"
+            label="Filter by priority"
+            options={priorityOptions}
+            selected={filterEmergency}
+            on:change={(e) => (filterEmergency = e.detail ?? 'all')}
+            selectClass="appearance-none text-xs pl-3 pr-8 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 cursor-pointer"
+          />
           
-          <select 
-            class="text-xs px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 cursor-pointer"
-            bind:value={filterTag}
-          >
-            <option value="">All Tags</option>
-            {#each uniqueTags as tag}
-              <option value={tag}>{tag}</option>
-            {/each}
-          </select>
+          <FilterDropdown
+            id="tasks-tag-filter"
+            label="Filter by tag"
+            options={uniqueTags}
+            placeholder="All Tags"
+            selected={filterTag || null}
+            on:change={(e) => (filterTag = e.detail ?? '')}
+            selectClass="appearance-none text-xs pl-3 pr-8 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 cursor-pointer"
+          />
           
           <div class="ml-auto flex text-xs gap-1 items-center">
-            <select 
-              class="px-2 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 cursor-pointer"
-              bind:value={sortBy}
-            >
-              <option value="createdAt">Created</option>
-              <option value="deadline">Deadline</option>
-              <option value="emergency">Priority</option>
-            </select>
+            <FilterDropdown
+              id="tasks-sort-by"
+              label="Sort tasks by"
+              options={sortOptions}
+              selected={sortBy}
+              on:change={(e) => (sortBy = e.detail ?? 'createdAt')}
+              selectClass="appearance-none text-xs pl-2 pr-8 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 cursor-pointer"
+            />
             <button 
               class="h-7 w-7 flex items-center justify-center bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md"
               on:click={() => sortDir = sortDir === 'asc' ? 'desc' : 'asc'}
               title={sortDir === 'asc' ? 'Sort Ascending' : 'Sort Descending'}
+              aria-label={sortDir === 'asc' ? 'Sort ascending' : 'Sort descending'}
             >
-              <i class="fas fa-sort-{sortDir === 'asc' ? 'up' : 'down'} text-gray-500"></i>
+              <i class="fas fa-sort-{sortDir === 'asc' ? 'up' : 'down'} text-gray-500" aria-hidden="true"></i>
             </button>
           </div>
         </div>
