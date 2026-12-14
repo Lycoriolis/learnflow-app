@@ -7,6 +7,7 @@
   import PipWidget from '$lib/components/PipWidget.svelte';
   import CourseModal from '$lib/components/courses/CourseModal.svelte';
   import { pipVisible } from '$lib/stores/pipStores.js';
+  import { sidebarExpanded } from '$lib/stores/sidebarStore';
   import { initAuth, cleanupAuth } from '$lib/authService.js';
   import { isAuthenticated, user } from '$lib/stores/authStore.js';
   import { storeCsrfToken } from '$lib/utils/csrf.client.js';
@@ -93,8 +94,10 @@
 
 <div class="app-container bg-[#0D1117] dark" style='font-family: "Spline Sans", "Noto Sans", sans-serif;'>
   <div class="main-app-content flex">
-    <Sidebar class="peer" />
-    <div class="flex-1 transition-all duration-300 ease-in-out ml-0 md:ml-[80px] md:peer-hover:ml-[280px]">
+    <Sidebar />
+    <div
+      class="flex-1 transition-all duration-300 ease-in-out ml-0 {$sidebarExpanded ? 'lg:ml-[280px]' : 'lg:ml-[80px]'}"
+    >
       <main>
         <ActivityTracker />
         <slot />
