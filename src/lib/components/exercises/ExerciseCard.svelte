@@ -1,12 +1,12 @@
 <script lang="ts">
-  import type { ServerContentNode } from '$lib/server/contentService';
+  import type { ContentSummary } from '$lib/server/contentService';
   import Icon from '@iconify/svelte';
   import { createEventDispatcher, onMount } from 'svelte';
   import { browser } from '$app/environment';
   import { exerciseProgressService, type ExerciseProgress } from '$lib/services/exercises/exerciseProgressService';
   import { exerciseBookmarkService } from '$lib/services/exercises/exerciseBookmarkService';
 
-  export let exercise: ServerContentNode;
+  export let exercise: ContentSummary;
   export let className = '';
   export let showProgress = true;
   export let showBookmark = true;
@@ -15,7 +15,7 @@
   const dispatch = createEventDispatcher<{
     bookmark: { exerciseId: string; bookmarked: boolean };
     progress: { exerciseId: string; progress: number };
-    click: { exercise: ServerContentNode };
+    click: { exercise: ContentSummary };
   }>();
 
   let href: string;

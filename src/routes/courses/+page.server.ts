@@ -1,11 +1,13 @@
 import type { PageServerLoad } from './$types';
-import { getAllCourses, getCourseCategories } from '$lib/server/contentService';
+import { getAllCourses, getCourseCategories, toContentSummary } from '$lib/server/contentService';
 
 export const load: PageServerLoad = async () => {
     try {
         const categories = await getCourseCategories();
         const allCourses = await getAllCourses();
-        const courses = allCourses.filter((course) => course.itemType === 'course');
+        const courses = allCourses
+            .filter((course) => course.itemType === 'course')
+            .map(toContentSummary);
 
         return {
             categories,

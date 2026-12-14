@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { getAllCourses, getCourseCategories } from '$lib/server/contentService';
+import { getAllCourses, getCourseCategories, toContentSummary } from '$lib/server/contentService';
 
 export const load: PageServerLoad = async () => {
     try {
@@ -21,13 +21,15 @@ export const load: PageServerLoad = async () => {
                 title: category.title,
                 description: category.description,
                 contentType: 'category',
-                children: categoryChildren.sort((a, b) => {
-                    // Sort by order if available, then by title
-                    const orderA = a.order || 999;
-                    const orderB = b.order || 999;
-                    if (orderA !== orderB) return orderA - orderB;
-                    return (a.title || '').localeCompare(b.title || '');
-                })
+                children: categoryChildren
+                    .sort((a, b) => {
+                        // Sort by order if available, then by title
+                        const orderA = a.order || 999;
+                        const orderB = b.order || 999;
+                        if (orderA !== orderB) return orderA - orderB;
+                        return (a.title || '').localeCompare(b.title || '');
+                    })
+                    .map(toContentSummary)
             };
         });
 
@@ -48,7 +50,7 @@ export const load: PageServerLoad = async () => {
                 title: 'Other Courses',
                 description: 'Courses not assigned to a specific category',
                 contentType: 'category',
-                children: uncategorizedCourses
+                children: uncategorizedCourses.map(toContentSummary)
             });
         }
 

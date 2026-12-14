@@ -1,4 +1,5 @@
 import type { PageServerLoad } from './$types';
+import { toContentSummary } from '$lib/server/contentService';
 import { ExerciseContentService } from '$lib/services/exercises/exerciseContentService';
 
 export const load: PageServerLoad = async ({ url }) => {
@@ -25,14 +26,15 @@ export const load: PageServerLoad = async ({ url }) => {
 
         // Process categories for display
         const processedCategories = categories.map(category => {
+            const summary = toContentSummary(category);
             // Extract the relative path for routing
             let relativePath = '';
-            if (category.contentPath) {
-                relativePath = category.contentPath.replace(/^\/exercises\/?/, '');
+            if (summary.contentPath) {
+                relativePath = summary.contentPath.replace(/^\/exercises\/?/, '');
             }
             
             return {
-                ...category,
+                ...summary,
                 href: relativePath ? `/exercises/${relativePath}` : '/exercises',
                 relativePath
             };

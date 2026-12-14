@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
-import { getCourseCategories, getAllCourses } from '$lib/server/contentService';
+import { getCourseCategories, getAllCourses, toContentSummary } from '$lib/server/contentService';
 
 export const load: PageServerLoad = async ({ params }) => {
     try {
@@ -62,13 +62,15 @@ export const load: PageServerLoad = async ({ params }) => {
                 ...category,
                 courseCount: coursesInCategory.length
             },
-            courses: coursesInCategory.sort((a, b) => {
-                // Sort by order if available, then by title
-                const orderA = a.order || 999;
-                const orderB = b.order || 999;
-                if (orderA !== orderB) return orderA - orderB;
-                return (a.title || '').localeCompare(b.title || '');
-            }),
+            courses: coursesInCategory
+                .sort((a, b) => {
+                    // Sort by order if available, then by title
+                    const orderA = a.order || 999;
+                    const orderB = b.order || 999;
+                    if (orderA !== orderB) return orderA - orderB;
+                    return (a.title || '').localeCompare(b.title || '');
+                })
+                .map(toContentSummary),
             totalLessons,
             averageDifficulty,
             relatedCategories

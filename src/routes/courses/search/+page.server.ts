@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { getAllCourses, getCourseCategories } from '$lib/server/contentService';
+import { getAllCourses, getCourseCategories, toContentSummary } from '$lib/server/contentService';
 
 export const load: PageServerLoad = async ({ url }) => {
     try {
@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ url }) => {
 
         return {
             categories,
-            allCourses,
+            allCourses: allCourses.map(toContentSummary),
             searchQuery
         };
     } catch (error) {
