@@ -1,5 +1,6 @@
-import { redirect } from '@sveltejs/kit';
+import { isRedirect, redirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
+import { adminAuth } from '$lib/server/firebaseAdmin';
 import { verifyAdminServer } from '$lib/services/adminService.server';
 
 /**
@@ -8,29 +9,34 @@ import { verifyAdminServer } from '$lib/services/adminService.server';
  */
 export async function adminGuard(event: RequestEvent) {
   const session = event.cookies.get('session');
-  
+
   // If no session, redirect to admin login
   if (!session) {
     throw redirect(303, '/admin/login');
   }
-  
+
   try {
-    // Verify the session and get the user ID
-    // This depends on how your auth session is stored - adjust accordingly
-    const userId = session; // Simplified - you may need to decode/verify the session
-    
-    // Check if the user has admin privileges
-    const isAdmin = await verifyAdminServer(userId);
-    
+    // Cryptographically verify the Firebase session cookie and check revocation
+    const decoded = await adminAuth.verifySessionCookie(session, true);
+
+    // Check if the verified user has admin privileges
+    const isAdmin = await verifyAdminServer(decoded.uid);
+
     if (!isAdmin) {
-      // If not an admin, redirect to login
+      // Clear invalid/non-admin session cookie and redirect to login
+      event.cookies.delete('session', { path: '/' });
       throw redirect(303, '/admin/login');
     }
-    
+
     // Allow access if admin
-    return { userId, isAdmin };
+    return { userId: decoded.uid, isAdmin: true };
   } catch (error) {
+    if (isRedirect(error)) {
+      throw error;
+    }
+
     console.error('Admin guard error:', error);
+    event.cookies.delete('session', { path: '/' });
     throw redirect(303, '/admin/login');
   }
 }
