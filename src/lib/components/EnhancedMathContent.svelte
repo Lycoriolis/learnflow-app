@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { onMount, afterUpdate } from 'svelte';
+  import { onMount, onDestroy, afterUpdate } from 'svelte';
   import katex from 'katex';
+  import { KATEX_MACROS } from '$lib/utils/markdown.ts';
 
   export let html: string = '';
+  export let preRendered: boolean = false;
   
   let containerElement: HTMLElement;
-  let mathElements: Array<{ element: HTMLElement; tex: string; displayMode: boolean }> = [];
   let isProcessing = false;
   let processedHtml = '';
   let error: string | null = null;
@@ -49,8 +50,8 @@
     return normalized.trim();
   }
 
-  // Enhanced math processing with better error handling
-  async function processMathContent() {
+  // Enhanced math processing with better error handling (used only when html is not pre-rendered)
+  function processMathContent() {
     if (!html || isProcessing) return;
     
     try {
@@ -59,7 +60,6 @@
       
       // Start with the original HTML
       let workingHtml = html;
-      mathElements = [];
       
       // Process display math ($$...$$)
       workingHtml = workingHtml.replace(/\$\$([\s\S]*?)\$\$/g, (match, tex) => {
@@ -75,17 +75,7 @@
             trust: true,
             fleqn: false,
             leqno: false,
-            macros: {
-              "\\f": "#1f(#2)",
-              "\\RR": "\\mathbb{R}",
-              "\\ZZ": "\\mathbb{Z}",
-              "\\QQ": "\\mathbb{Q}",
-              "\\CC": "\\mathbb{C}",
-              "\\NN": "\\mathbb{N}",
-              "\\vec": "\\overrightarrow{#1}",
-              "\\norm": "\\left\\|#1\\right\\|",
-              "\\abs": "\\left|#1\\right|"
-            }
+            macros: { ...KATEX_MACROS }
           });
           return `<div class="math-display">${rendered}</div>`;
         } catch (err) {
@@ -106,17 +96,7 @@
             errorColor: '#cc0000',
             strict: false,
             trust: true,
-            macros: {
-              "\\f": "#1f(#2)",
-              "\\RR": "\\mathbb{R}",
-              "\\ZZ": "\\mathbb{Z}",
-              "\\QQ": "\\mathbb{Q}",
-              "\\CC": "\\mathbb{C}",
-              "\\NN": "\\mathbb{N}",
-              "\\vec": "\\overrightarrow{#1}",
-              "\\norm": "\\left\\|#1\\right\\|",
-              "\\abs": "\\left|#1\\right|"
-            }
+            macros: { ...KATEX_MACROS }
           });
           return `<span class="math-inline">${rendered}</span>`;
         } catch (err) {
@@ -140,60 +120,43 @@
     }
   }
 
-  function enhanceMathInteractivity() {
+  async function handleContainerClick(e: MouseEvent) {
     if (!containerElement) return;
+    const target = e.target as HTMLElement | null;
+    const katexElement = target?.closest('.katex') as HTMLElement | null;
+    if (!katexElement || !containerElement.contains(katexElement)) return;
 
-    // Add hover effects and copy functionality to math elements
-    const mathElements = containerElement.querySelectorAll('.katex');
-    mathElements.forEach((element) => {
-      const htmlElement = element as HTMLElement;
-      const isInline = Boolean(htmlElement.closest('.math-inline'));
-      
-      // Add copy functionality
-      htmlElement.addEventListener('click', async (e) => {
-        e.preventDefault();
-        const annotation = element.querySelector('annotation[encoding="application/x-tex"]');
-        if (annotation && annotation.textContent) {
-          try {
-            await navigator.clipboard.writeText(annotation.textContent);
-            
-            // Visual feedback
-            const originalOpacity = htmlElement.style.opacity;
-            htmlElement.style.opacity = '0.5';
-            setTimeout(() => {
-              htmlElement.style.opacity = originalOpacity;
-            }, 200);
-            
-            // Show tooltip
-            showTooltip(htmlElement, 'LaTeX copied!');
-          } catch (err) {
-            console.error('Failed to copy LaTeX:', err);
-            showTooltip(htmlElement, 'Copy failed');
-          }
-        }
-      });
+    e.preventDefault();
+    const annotation = katexElement.querySelector('annotation[encoding="application/x-tex"]');
+    if (annotation && annotation.textContent) {
+      try {
+        await navigator.clipboard.writeText(annotation.textContent);
 
-      // Add hover effect
-      htmlElement.addEventListener('mouseenter', () => {
-        htmlElement.style.cursor = 'pointer';
-        htmlElement.style.transition = 'all 0.2s ease';
-        if (!isInline) {
-          htmlElement.style.backgroundColor = 'rgba(59, 130, 246, 0.05)';
-          htmlElement.style.borderRadius = '4px';
-        }
-      });
+        // Visual feedback
+        const originalOpacity = katexElement.style.opacity;
+        katexElement.style.opacity = '0.5';
+        setTimeout(() => {
+          katexElement.style.opacity = originalOpacity;
+        }, 200);
 
-      htmlElement.addEventListener('mouseleave', () => {
-        if (!isInline) {
-          htmlElement.style.backgroundColor = 'transparent';
-        }
-      });
-    });
+        // Show tooltip
+        showTooltip(katexElement, 'LaTeX copied!');
+      } catch (err) {
+        console.error('Failed to copy LaTeX:', err);
+        showTooltip(katexElement, 'Copy failed');
+      }
+    }
+  }
+
+  function cleanKatexHtmlFragments() {
+    if (!containerElement) return;
 
     // Remove stray block elements that KaTeX may emit inside the hidden HTML span
     const katexHtmlFragments = containerElement.querySelectorAll('.katex-html');
     katexHtmlFragments.forEach((fragment) => {
       const breakRuns = fragment.querySelectorAll('p, br');
+      if (breakRuns.length === 0) return;
+
       breakRuns.forEach((node) => {
         if (node.nodeName === 'BR') {
           node.remove();
@@ -218,24 +181,15 @@
       });
       fragment.normalize();
     });
-
-    // Handle display math centering and spacing
-    const displayMath = containerElement.querySelectorAll('.math-display');
-    displayMath.forEach((element) => {
-      const htmlElement = element as HTMLElement;
-      htmlElement.style.margin = '1.5rem 0';
-      htmlElement.style.textAlign = 'center';
-      htmlElement.style.overflow = 'auto';
-    });
-
-    // Handle inline math alignment
-    const inlineMath = containerElement.querySelectorAll('.math-inline');
-    inlineMath.forEach((element) => {
-      const htmlElement = element as HTMLElement;
-      htmlElement.style.verticalAlign = 'baseline';
-      htmlElement.style.margin = '0 0.1rem';
-    });
   }
+
+  onMount(() => {
+    containerElement?.addEventListener('click', handleContainerClick);
+  });
+
+  onDestroy(() => {
+    containerElement?.removeEventListener('click', handleContainerClick);
+  });
 
   function showTooltip(element: HTMLElement, message: string) {
     const tooltip = document.createElement('div');
@@ -263,15 +217,23 @@
     }, 2000);
   }
 
-  // Process math when HTML changes
-  $: if (html) {
+  // Process math when HTML changes (bypass second KaTeX pass if pre-rendered)
+  $: if (preRendered) {
+    processedHtml = html || '';
+    error = null;
+    isProcessing = false;
+  } else if (html) {
     processMathContent();
+  } else {
+    processedHtml = '';
+    error = null;
+    isProcessing = false;
   }
 
-  // Enhance interactivity after rendering
+  // Clean stray KaTeX HTML fragments after updates (without attaching any listeners)
   afterUpdate(() => {
-    if (processedHtml && containerElement) {
-      setTimeout(enhanceMathInteractivity, 0);
+    if (!preRendered && processedHtml && containerElement) {
+      cleanKatexHtmlFragments();
     }
   });
 </script>
@@ -334,6 +296,8 @@
   .enhanced-math-content :global(.katex) {
     font-size: 1.1em;
     line-height: 1.2;
+    cursor: pointer;
+    transition: all 0.2s ease;
   }
 
   .enhanced-math-content :global(.katex-display) {
@@ -366,14 +330,16 @@
     }
   }
 
-  /* Hover effects */
+  /* Hover effects (pure CSS, replacing per-element JS mouseenter/mouseleave listeners) */
+  .enhanced-math-content :global(.katex:hover),
   .enhanced-math-content :global(.math-display .katex:hover) {
     background-color: rgba(59, 130, 246, 0.05);
     border-radius: 4px;
     transition: all 0.2s ease;
   }
 
-  .enhanced-math-content :global(.math-inline .katex) {
+  .enhanced-math-content :global(.math-inline .katex),
+  .enhanced-math-content :global(.math-inline .katex:hover) {
     background-color: transparent !important;
     border-radius: 0;
   }

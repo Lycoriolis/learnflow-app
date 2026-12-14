@@ -55,6 +55,7 @@ export default defineConfig({
   },
   // Fix potential path aliasing issues
   resolve: {
+    conditions: process.env.VITEST ? ['browser'] : undefined,
     alias: {
       $lib: '/src/lib',
       $components: '/src/lib/components'

@@ -120,7 +120,7 @@
               <i class="fas fa-eye mr-2 text-red-500"></i> Live Preview
             </label>
             <div class="flex-1 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4 overflow-auto shadow-inner prose dark:prose-invert max-w-none">
-              <EnhancedMarkdownRenderer content={note} />
+              <EnhancedMarkdownRenderer content={note} debounceMs={150} />
             </div>
           </div>
         </div>

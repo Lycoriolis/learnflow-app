@@ -6,6 +6,7 @@ import MarkdownItContainer from 'markdown-it-container';
 import MarkdownItKatex from 'markdown-it-katex';
 import MarkdownItAnchor from 'markdown-it-anchor';
 import MarkdownItTOC from 'markdown-it-toc-done-right';
+import katex from 'katex';
 import hljs from 'highlight.js';
 import DOMPurify from 'dompurify';
 import { browser } from '$app/environment';
@@ -52,70 +53,86 @@ md.use(MarkdownItTOC, {
   level: [2, 3, 4]
 });
 
-// Add KaTeX for math rendering
-md.use(MarkdownItKatex, {
+// Shared KaTeX macros consolidated across markdown and math renderers
+export const KATEX_MACROS: Record<string, string> = {
+  // Set notation
+  "\\R": "\\mathbb{R}",
+  "\\N": "\\mathbb{N}",
+  "\\Z": "\\mathbb{Z}",
+  "\\Q": "\\mathbb{Q}",
+  "\\C": "\\mathbb{C}",
+  "\\P": "\\mathbb{P}",
+  "\\E": "\\mathbb{E}",
+  "\\RR": "\\mathbb{R}",
+  "\\NN": "\\mathbb{N}",
+  "\\ZZ": "\\mathbb{Z}",
+  "\\QQ": "\\mathbb{Q}",
+  "\\CC": "\\mathbb{C}",
+
+  // Complex numbers
+  "\\Re": "\\operatorname{Re}",
+  "\\Im": "\\operatorname{Im}",
+  "\\conj": "\\overline",
+
+  // Common functions
+  "\\sin": "\\operatorname{sin}",
+  "\\cos": "\\operatorname{cos}",
+  "\\tan": "\\operatorname{tan}",
+  "\\ln": "\\operatorname{ln}",
+  "\\log": "\\operatorname{log}",
+  "\\exp": "\\operatorname{exp}",
+  "\\sgn": "\\operatorname{sgn}",
+  "\\f": "#1f(#2)",
+
+  // Linear algebra & vectors
+  "\\tr": "\\operatorname{tr}",
+  "\\rank": "\\operatorname{rank}",
+  "\\det": "\\operatorname{det}",
+  "\\dim": "\\operatorname{dim}",
+  "\\span": "\\operatorname{span}",
+  "\\ker": "\\operatorname{ker}",
+  "\\im": "\\operatorname{im}",
+  "\\vec": "\\overrightarrow{#1}",
+  "\\norm": "\\left\\|#1\\right\\|",
+  "\\abs": "\\left|#1\\right|",
+
+  // Probability
+  "\\Var": "\\operatorname{Var}",
+  "\\Cov": "\\operatorname{Cov}",
+  "\\Corr": "\\operatorname{Corr}",
+
+  // Delimiters
+  "\\bigl": "\\left",
+  "\\bigr": "\\right",
+  "\\Bigl": "\\left",
+  "\\Bigr": "\\right",
+
+  // Shortcuts
+  "\\eps": "\\varepsilon",
+  "\\phi": "\\varphi",
+  "\\theta": "\\vartheta",
+  "\\rho": "\\varrho",
+
+  // Arrows
+  "\\ra": "\\rightarrow",
+  "\\la": "\\leftarrow",
+  "\\lra": "\\leftrightarrow",
+  "\\Ra": "\\Rightarrow",
+  "\\La": "\\Leftarrow",
+  "\\Lra": "\\Leftrightarrow"
+};
+
+// Add KaTeX for math rendering (use MarkdownItKatex tokenizer rules, and render with the app's modern katex instance so all KATEX_MACROS are supported)
+const katexBaseOptions = {
   throwOnError: false,
   errorColor: '#cc0000',
   strict: false,
-  trust: true,
-  macros: {
-    // Set notation
-    "\\R": "\\mathbb{R}",
-    "\\N": "\\mathbb{N}",
-    "\\Z": "\\mathbb{Z}",
-    "\\Q": "\\mathbb{Q}",
-    "\\C": "\\mathbb{C}",
-    "\\P": "\\mathbb{P}",
-    "\\E": "\\mathbb{E}",
-    
-    // Complex numbers
-    "\\Re": "\\operatorname{Re}",
-    "\\Im": "\\operatorname{Im}",
-    "\\conj": "\\overline",
-    
-    // Common functions
-    "\\sin": "\\operatorname{sin}",
-    "\\cos": "\\operatorname{cos}",
-    "\\tan": "\\operatorname{tan}",
-    "\\ln": "\\operatorname{ln}",
-    "\\log": "\\operatorname{log}",
-    "\\exp": "\\operatorname{exp}",
-    "\\sgn": "\\operatorname{sgn}",
-    
-    // Linear algebra
-    "\\tr": "\\operatorname{tr}",
-    "\\rank": "\\operatorname{rank}",
-    "\\det": "\\operatorname{det}",
-    "\\dim": "\\operatorname{dim}",
-    "\\span": "\\operatorname{span}",
-    "\\ker": "\\operatorname{ker}",
-    "\\im": "\\operatorname{im}",
-    
-    // Probability
-    "\\Var": "\\operatorname{Var}",
-    "\\Cov": "\\operatorname{Cov}",
-    "\\Corr": "\\operatorname{Corr}",
-    
-    // Delimiters
-    "\\bigl": "\\left",
-    "\\bigr": "\\right",
-    "\\Bigl": "\\left",
-    "\\Bigr": "\\right",
-    
-    // Shortcuts
-    "\\eps": "\\varepsilon",
-    "\\phi": "\\varphi",
-    "\\theta": "\\vartheta",
-    "\\rho": "\\varrho",
-    
-    // Arrows
-    "\\ra": "\\rightarrow",
-    "\\la": "\\leftarrow",
-    "\\lra": "\\leftrightarrow",
-    "\\Ra": "\\Rightarrow",
-    "\\La": "\\Leftarrow",
-    "\\Lra": "\\Leftrightarrow"
-  },
+  trust: true
+};
+
+md.use(MarkdownItKatex, {
+  ...katexBaseOptions,
+  macros: KATEX_MACROS,
   delimiters: [
     { left: "$$", right: "$$", display: true },
     { left: "$", right: "$", display: false },
@@ -123,6 +140,34 @@ md.use(MarkdownItKatex, {
     { left: "\\[", right: "\\]", display: true }
   ]
 });
+
+md.renderer.rules.math_inline = (tokens: any[], idx: number) => {
+  const latex = tokens[idx].content;
+  try {
+    return `<span class="math-inline">${katex.renderToString(latex, {
+      ...katexBaseOptions,
+      displayMode: false,
+      macros: { ...KATEX_MACROS }
+    })}</span>`;
+  } catch (error) {
+    console.warn('Inline math rendering error:', error);
+    return `<span class="math-error">${md.utils.escapeHtml(latex)}</span>`;
+  }
+};
+
+md.renderer.rules.math_block = (tokens: any[], idx: number) => {
+  const latex = tokens[idx].content;
+  try {
+    return `<div class="math-display">${katex.renderToString(latex, {
+      ...katexBaseOptions,
+      displayMode: true,
+      macros: { ...KATEX_MACROS }
+    })}</div>\n`;
+  } catch (error) {
+    console.warn('Display math rendering error:', error);
+    return `<div class="math-error">${md.utils.escapeHtml(latex)}</div>\n`;
+  }
+};
 
 // Add container plugin for callouts
 md.use(MarkdownItContainer, 'info', {
@@ -449,9 +494,33 @@ export function renderMarkdown(content: string): string {
     // Sanitize the output HTML to prevent XSS
     if (browser && DOMPurify) {
       return DOMPurify.sanitize(html, {
-        USE_PROFILES: { html: true },
-        ADD_ATTR: ['target', 'rel', 'data-language'],
-        ADD_TAGS: ['math', 'mrow', 'mi', 'mo', 'mn', 'msup', 'sub', 'sup']
+        USE_PROFILES: { html: true, mathMl: true, svg: true },
+        ADD_ATTR: ['target', 'rel', 'data-language', 'encoding'],
+        ADD_TAGS: [
+          'math',
+          'semantics',
+          'annotation',
+          'mrow',
+          'mi',
+          'mo',
+          'mn',
+          'msup',
+          'msub',
+          'msubsup',
+          'mfrac',
+          'msqrt',
+          'mroot',
+          'mtext',
+          'mspace',
+          'mover',
+          'munder',
+          'munderover',
+          'mtable',
+          'mtr',
+          'mtd',
+          'sub',
+          'sup'
+        ]
       });
     }
     

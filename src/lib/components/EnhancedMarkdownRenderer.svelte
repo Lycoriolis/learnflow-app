@@ -1,21 +1,30 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { renderMarkdown } from '$lib/utils/markdown';
+  import { onMount, onDestroy, afterUpdate } from 'svelte';
+  import { renderMarkdown } from '$lib/utils/markdown.ts';
   import EnhancedMathContent from './EnhancedMathContent.svelte';
 
   export let content: string = '';
   export let className: string = '';
   export let enableInteractivity: boolean = true;
   export let enableMathRendering: boolean = true;
+  export let debounceMs: number = 0;
 
   let renderedHtml: string = '';
   let containerElement: HTMLElement;
   let isLoading = true;
   let error: string | null = null;
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let hasRenderedInitial = false;
+  let lastRenderedContent: string | undefined = undefined;
+  let isDestroyed = false;
 
-  async function renderContent() {
-    if (!content.trim()) {
+  function renderContent(markdownSource: string) {
+    lastRenderedContent = markdownSource;
+    hasRenderedInitial = true;
+
+    if (!markdownSource.trim()) {
       renderedHtml = '';
+      error = null;
       isLoading = false;
       return;
     }
@@ -23,7 +32,7 @@
     try {
       isLoading = true;
       error = null;
-      renderedHtml = renderMarkdown(content);
+      renderedHtml = renderMarkdown(markdownSource);
     } catch (err) {
       console.error('Markdown rendering error:', err);
       error = err instanceof Error ? err.message : 'Unknown rendering error';
@@ -36,23 +45,96 @@
     }
   }
 
-  function setupInteractivity() {
-    if (!containerElement || !enableInteractivity) return;
+  function scheduleRender(markdownSource: string, delayMs: number) {
+    if (debounceTimer !== null) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+    }
 
-    // Enhanced code block interactions
+    if (hasRenderedInitial && markdownSource === lastRenderedContent) {
+      return;
+    }
+
+    if (!hasRenderedInitial || delayMs <= 0) {
+      renderContent(markdownSource);
+      return;
+    }
+
+    debounceTimer = setTimeout(() => {
+      debounceTimer = null;
+      if (!isDestroyed) {
+        renderContent(markdownSource);
+      }
+    }, delayMs);
+  }
+
+  function setupInteractivity() {
+    if (isDestroyed || !containerElement || !enableInteractivity) return;
+
+    // Enhanced code block interactions (idempotent: guard against duplicate .copy-button)
     const codeBlocks = containerElement.querySelectorAll('pre code');
     codeBlocks.forEach((block) => {
       const pre = block.parentElement;
       if (!pre) return;
 
-      // Add copy button
-      const copyButton = document.createElement('button');
-      copyButton.innerHTML = '📋';
-      copyButton.className = 'copy-button absolute top-2 right-2 px-2 py-1 bg-gray-700 text-white text-xs rounded hover:bg-gray-600 transition-colors';
-      copyButton.title = 'Copy code';
-      copyButton.onclick = async () => {
+      if (!pre.querySelector('.copy-button')) {
+        const copyButton = document.createElement('button');
+        copyButton.type = 'button';
+        copyButton.innerHTML = '📋';
+        copyButton.className = 'copy-button absolute top-2 right-2 px-2 py-1 bg-gray-700 text-white text-xs rounded hover:bg-gray-600 transition-colors';
+        copyButton.title = 'Copy code';
+
+        // Make pre relative for absolute positioning
+        pre.style.position = 'relative';
+        pre.appendChild(copyButton);
+      }
+    });
+
+    // Enhanced link behavior (idempotent)
+    const links = containerElement.querySelectorAll('a[href^="http"]');
+    links.forEach((link) => {
+      if (!link.hasAttribute('target')) {
+        link.setAttribute('target', '_blank');
+        link.setAttribute('rel', 'noopener noreferrer');
+      }
+    });
+
+    // Enhanced table functionality (idempotent: guard .table-wrapper creation)
+    const tables = containerElement.querySelectorAll('table');
+    tables.forEach((table) => {
+      if (table.parentNode && !table.parentElement?.classList.contains('table-wrapper')) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'table-wrapper overflow-x-auto border rounded-lg';
+        table.parentNode.insertBefore(wrapper, table);
+        wrapper.appendChild(table);
+      }
+    });
+
+    // Enhanced collapsible container styling (clicks handled via delegated listener)
+    const containers = containerElement.querySelectorAll('.custom-container.collapsible');
+    containers.forEach((container) => {
+      const title = container.querySelector('.container-title') as HTMLElement | null;
+      const contentEl = container.querySelector('.container-content') as HTMLElement | null;
+
+      if (title && contentEl) {
+        title.style.cursor = 'pointer';
+      }
+    });
+  }
+
+  async function handleContainerClick(event: MouseEvent) {
+    if (!enableInteractivity || !containerElement) return;
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+
+    // Handle code copy button clicks via delegation
+    const copyButton = target.closest('.copy-button') as HTMLButtonElement | null;
+    if (copyButton && containerElement.contains(copyButton)) {
+      const pre = copyButton.closest('pre');
+      const codeBlock = pre?.querySelector('code');
+      if (codeBlock) {
         try {
-          await navigator.clipboard.writeText(block.textContent || '');
+          await navigator.clipboard.writeText(codeBlock.textContent || '');
           copyButton.innerHTML = '✓';
           copyButton.className = copyButton.className.replace('bg-gray-700', 'bg-green-600');
           setTimeout(() => {
@@ -62,63 +144,53 @@
         } catch (err) {
           console.error('Failed to copy:', err);
         }
-      };
-
-      // Make pre relative for absolute positioning
-      pre.style.position = 'relative';
-      pre.appendChild(copyButton);
-    });
-
-    // Enhanced link behavior
-    const links = containerElement.querySelectorAll('a[href^="http"]');
-    links.forEach((link) => {
-      if (!link.hasAttribute('target')) {
-        link.setAttribute('target', '_blank');
-        link.setAttribute('rel', 'noopener noreferrer');
       }
-    });
+      return;
+    }
 
-    // Enhanced table functionality
-    const tables = containerElement.querySelectorAll('table');
-    tables.forEach((table) => {
-      // Wrap tables for horizontal scrolling
-      if (!table.parentElement?.classList.contains('table-wrapper')) {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'table-wrapper overflow-x-auto border rounded-lg';
-        table.parentNode?.insertBefore(wrapper, table);
-        wrapper.appendChild(table);
+    // Handle collapsible container clicks via delegation
+    const title = target.closest('.custom-container.collapsible .container-title') as HTMLElement | null;
+    if (title && containerElement.contains(title)) {
+      const container = title.closest('.custom-container.collapsible');
+      const contentEl = container?.querySelector('.container-content') as HTMLElement | null;
+      if (contentEl) {
+        const isCollapsed = contentEl.style.display === 'none';
+        contentEl.style.display = isCollapsed ? 'block' : 'none';
+        const icon = title.querySelector('.collapse-icon');
+        if (icon) {
+          icon.textContent = isCollapsed ? '▼' : '▶';
+        }
       }
-    });
-
-    // Enhanced container interactions
-    const containers = containerElement.querySelectorAll('.custom-container');
-    containers.forEach((container) => {
-      const title = container.querySelector('.container-title') as HTMLElement;
-      const content = container.querySelector('.container-content') as HTMLElement;
-      
-      if (title && content && container.classList.contains('collapsible')) {
-        title.style.cursor = 'pointer';
-        title.addEventListener('click', () => {
-          const isCollapsed = content.style.display === 'none';
-          content.style.display = isCollapsed ? 'block' : 'none';
-          const icon = title.querySelector('.collapse-icon');
-          if (icon) {
-            icon.textContent = isCollapsed ? '▼' : '▶';
-          }
-        });
-      }
-    });
+    }
   }
+
+  onMount(() => {
+    containerElement?.addEventListener('click', handleContainerClick);
+    if (renderedHtml && containerElement) {
+      setupInteractivity();
+    }
+  });
+
+  onDestroy(() => {
+    isDestroyed = true;
+    if (debounceTimer !== null) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+    }
+    containerElement?.removeEventListener('click', handleContainerClick);
+  });
 
   // Watch for content changes
   $: if (content !== undefined) {
-    renderContent();
+    scheduleRender(content, debounceMs);
   }
 
-  // Setup interactivity after rendering
-  $: if (renderedHtml && containerElement) {
-    setTimeout(setupInteractivity, 0);
-  }
+  // Setup interactivity after DOM updates (idempotent, attaches no per-element listeners)
+  afterUpdate(() => {
+    if (!isDestroyed && renderedHtml && containerElement) {
+      setupInteractivity();
+    }
+  });
 </script>
 
 <div 
@@ -144,7 +216,7 @@
   {:else}
     <div class="markdown-content">
       {#if enableMathRendering}
-        <EnhancedMathContent html={renderedHtml} />
+        <EnhancedMathContent html={renderedHtml} preRendered={true} />
       {:else}
         {@html renderedHtml}
       {/if}
