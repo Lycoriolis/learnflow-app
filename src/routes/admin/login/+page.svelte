@@ -32,11 +32,11 @@
 				return;
 			}
 
-			// Attempt login
+			// Attempt login and establish server-verified session cookie
 			await adminLogin($email, $password);
-			
+
 			// Redirect to admin dashboard on success
-			goto('/admin/dashboard');
+			await goto('/admin/dashboard');
 		} catch (err: any) {
 			console.error('Admin login error:', err);
 			$error = err.message || 'Authentication failed. Please check your credentials.';

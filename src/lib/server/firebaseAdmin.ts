@@ -46,8 +46,21 @@ if (projectId && clientEmail && privateKey) {
     } as any;
     
     adminAuth = {
-      verifyIdToken: async () => ({}),
-      createCustomToken: async () => ''
+      verifyIdToken: async () => {
+        throw new Error('Firebase Admin SDK is not initialized: cannot verify ID token');
+      },
+      verifySessionCookie: async () => {
+        throw new Error('Firebase Admin SDK is not initialized: cannot verify session cookie');
+      },
+      createSessionCookie: async () => {
+        throw new Error('Firebase Admin SDK is not initialized: cannot create session cookie');
+      },
+      revokeRefreshTokens: async () => {
+        throw new Error('Firebase Admin SDK is not initialized: cannot revoke refresh tokens');
+      },
+      createCustomToken: async () => {
+        throw new Error('Firebase Admin SDK is not initialized: cannot create custom token');
+      }
     } as any;
   } else {
     throw new Error('Firebase Admin credentials are required in production');

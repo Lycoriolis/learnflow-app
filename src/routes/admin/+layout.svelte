@@ -4,7 +4,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { adminStore } from '$lib/stores/adminStore';
-	import { getAuth, signOut } from 'firebase/auth';
+	import { adminLogout } from '$lib/services/adminService';
 
 	// Initialize admin store on mount
 	onMount(() => {
@@ -24,10 +24,9 @@
 	// Handle admin logout
 	async function handleLogout() {
 		try {
-			const auth = getAuth();
-			await signOut(auth);
+			await adminLogout();
 			adminStore.reset();
-			goto('/admin/login');
+			await goto('/admin/login');
 		} catch (error) {
 			console.error('Logout error:', error);
 		}
