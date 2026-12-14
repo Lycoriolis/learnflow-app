@@ -2,7 +2,9 @@ import type { PageServerLoad } from './$types';
 import { 
     getNodeByContentPath, 
     getChildNodesList, 
-    getExerciseByContentPath 
+    getExerciseByContentPath,
+    toContentDetail,
+    toContentSummary
 } from '$lib/server/contentService';
 import { ExerciseContentService } from '$lib/services/exercises/exerciseContentService';
 
@@ -36,14 +38,11 @@ export const load: PageServerLoad = async ({ params, url }) => {
 
         if (exercise) {
             // This is an individual exercise page
-            // Map rawMdxContent to content for Svelte component
-            const exerciseWithContent = {
-                ...exercise,
-                content: exercise.rawMdxContent
-            };
+            // Expose body once under content and strip rawMdxContent/filePath
+            const exerciseWithContent = toContentDetail(exercise);
 
-            // Get related exercises
-            const relatedExercises = await getRelatedExercises(exercise);
+            // Get related exercises as metadata summaries
+            const relatedExercises = (await getRelatedExercises(exercise)).map(toContentSummary);
             
             return {
                 type: 'exercise',
@@ -63,11 +62,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
             throw new Error(`Content not found for path: ${fullContentPath}`);
         }
 
-        // Map rawMdxContent to content for Svelte component
-        const categoryNodeWithContent = {
-            ...categoryNode,
-            content: categoryNode.rawMdxContent
-        };
+        // Expose body once under content and strip rawMdxContent/filePath
+        const categoryNodeWithContent = toContentDetail(categoryNode);
 
         // Fetch child items for this category
         const items = await getChildNodesList('exercises', fullContentPath);
@@ -78,7 +74,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
         return {
             type: 'category',
             categoryNode: categoryNodeWithContent,
-            items,
+            items: items.map(toContentSummary),
             statistics,
             breadcrumbs: generateBreadcrumbs(contentPath),
             analytics: {

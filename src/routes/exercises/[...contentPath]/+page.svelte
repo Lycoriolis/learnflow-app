@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { PageData } from './$types';
-    import type { ServerContentNode } from '$lib/server/contentService';
+    import type { ContentSummary } from '$lib/server/contentService';
     import ExerciseCard from '$lib/components/exercises/ExerciseCard.svelte';
     import OptimizedExerciseRenderer from '$lib/components/exercises/OptimizedExerciseRenderer.svelte';
     import { onMount, onDestroy } from 'svelte';
@@ -12,30 +12,28 @@
     
     export let data: PageData;
     
-    // Utility function to ensure data conforms to ServerContentNode interface
-    function ensureServerContentNode(item: any): ServerContentNode {
+    // Utility function to ensure data conforms to ContentSummary interface
+    function ensureContentSummary(item: any): ContentSummary {
         if (!item) {
             return {
                 id: 'unknown',
                 title: 'Unknown Exercise',
                 description: '',
                 contentPath: '',
-                filePath: '',
-                rawMdxContent: '',
                 itemType: 'exercise',
                 contentType: 'exercise',
                 order: 0,
                 children: []
-            } as ServerContentNode;
+            };
         }
-        
+
+        const { rawMdxContent: _rawMdxContent, filePath: _filePath, ...rest } = item;
         return {
+            ...rest,
             id: item.id || item.href || 'unknown',
             title: item.title || 'Untitled',
             description: item.description || '',
             contentPath: item.contentPath || item.href || '',
-            filePath: item.filePath || '',
-            rawMdxContent: item.rawMdxContent || item.content || '',
             itemType: item.itemType || 'exercise',
             contentType: item.contentType || 'exercise',
             order: item.order || 0,
@@ -44,9 +42,8 @@
             category: item.category,
             tags: item.tags || [],
             featured: item.featured || false,
-            children: item.children || [],
-            ...item // Spread the rest of the properties
-        } as ServerContentNode;
+            children: item.children || []
+        };
     }
     
     $: ({ type, exercise, categoryNode, items, breadcrumbs, relatedExercises, statistics, analytics } = data);
@@ -813,14 +810,14 @@
                                 
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6" class:hidden={!showRelated}>
                                     {#each relatedExercises as relatedExercise}
-                                        <ExerciseCard exercise={ensureServerContentNode(relatedExercise)} />
+                                        <ExerciseCard exercise={ensureContentSummary(relatedExercise)} />
                                     {/each}
                                 </div>
                                 
                                 {#if !showRelated}
                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         {#each relatedExercises.slice(0, 2) as relatedExercise}
-                                            <ExerciseCard exercise={ensureServerContentNode(relatedExercise)} />
+                                            <ExerciseCard exercise={ensureContentSummary(relatedExercise)} />
                                         {/each}
                                     </div>
                                 {/if}
@@ -920,7 +917,7 @@
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {#each items as item}
-                                <ExerciseCard exercise={ensureServerContentNode(item)} />
+                                <ExerciseCard exercise={ensureContentSummary(item)} />
                             {/each}
                         </div>
                     </section>

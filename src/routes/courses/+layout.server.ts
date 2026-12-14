@@ -1,5 +1,5 @@
 import type { LayoutServerLoad } from './$types';
-import { getCourseById, getLessonsForCourse } from '$lib/server/contentService';
+import { getCourseById, getLessonsForCourse, toContentSummary } from '$lib/server/contentService';
 import path from 'path';
 
 export const load: LayoutServerLoad = async ({ params, route }) => {
@@ -60,8 +60,8 @@ export const load: LayoutServerLoad = async ({ params, route }) => {
 
     return {
         currentCourseId,
-        currentCourseOverview, // Contains title, etc. of the course
-        siblingLessons,        // List of all lessons in the current course
+        currentCourseOverview: currentCourseOverview ? toContentSummary(currentCourseOverview) : null, // Contains title, etc. of the course
+        siblingLessons: siblingLessons.map(toContentSummary), // List of all lessons in the current course
         currentLessonId,       // ID of the currently viewed lesson, if applicable
         currentPathSlug: params.slug // The full slug from the URL
     };

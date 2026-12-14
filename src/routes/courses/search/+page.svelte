@@ -73,7 +73,7 @@
 					course.title?.toLowerCase().includes(q) ||
 					course.description?.toLowerCase().includes(q) ||
 					course.tags?.some((tag: string) => tag.toLowerCase().includes(q)) ||
-					course.content?.toLowerCase().includes(q)
+					course.category?.toLowerCase().includes(q)
 				);
 			}
 
@@ -175,8 +175,8 @@
 		// Tag matches
 		if (course.tags?.some((tag: string) => tag.toLowerCase().includes(q))) score += 3;
 
-		// Content matches (if available)
-		if (course.content?.toLowerCase().includes(q)) score += 1;
+		// Category matches
+		if (course.category?.toLowerCase().includes(q)) score += 2;
 
 		return score;
 	}

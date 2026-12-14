@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { getFeaturedOrSuggestedContent } from '$lib/server/contentService';
+import { getFeaturedOrSuggestedContent, toContentSummary } from '$lib/server/contentService';
 
 export const load: PageServerLoad = async ({ locals }) => {
     try {
@@ -10,7 +10,10 @@ export const load: PageServerLoad = async ({ locals }) => {
         return {
             // Adapt the return structure to what the page expects
             // Assuming the page expects suggestedContent.featuredExercises and suggestedContent.featuredCourses
-            suggestedContent: content, 
+            suggestedContent: {
+                featuredExercises: content.featuredExercises.map(toContentSummary),
+                featuredCourses: content.featuredCourses.map(toContentSummary)
+            },
         };
     } catch (error) {
         console.error('Error loading dashboard data in /+page.server.ts:', error);

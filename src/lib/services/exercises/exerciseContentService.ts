@@ -1,8 +1,9 @@
-import type { ServerContentNode } from '$lib/server/contentService';
+import type { ContentDetail, ServerContentNode } from '$lib/server/contentService';
 import { 
   getChildNodesList, 
   getNodeByContentPath, 
-  getExerciseByContentPath 
+  getExerciseByContentPath,
+  toContentDetail
 } from '$lib/server/contentService';
 
 export interface ExerciseFilterOptions {
@@ -197,7 +198,7 @@ export class ExerciseContentService {
   /**
    * Get exercise by content path
    */
-  async getExercise(contentPath: string): Promise<ServerContentNode | null> {
+  async getExercise(contentPath: string): Promise<ContentDetail | null> {
     const cacheKey = this.getCacheKey('exercise', contentPath);
     const cached = this.getCache(cacheKey);
     if (cached) return cached;
@@ -213,11 +214,8 @@ export class ExerciseContentService {
       }
 
       if (exercise) {
-        // Map rawMdxContent to content for consistency
-        const exerciseWithContent = {
-          ...exercise,
-          content: exercise.rawMdxContent
-        };
+        // Project detail payload once under content without rawMdxContent/filePath
+        const exerciseWithContent = toContentDetail(exercise);
         this.setCache(cacheKey, exerciseWithContent);
         return exerciseWithContent;
       }

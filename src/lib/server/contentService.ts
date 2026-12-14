@@ -11,7 +11,7 @@ export interface FrontmatterChildNode {
     [key: string]: any;
 }
 
-export interface ServerContentNode {
+export interface ContentSummary {
     id: string;
     title?: string;
     description?: string;
@@ -25,11 +25,31 @@ export interface ServerContentNode {
     category?: string;
     categoryPath?: string; // Added to ensure it's part of the type
     featured?: boolean;
-    rawMdxContent: string;
-    filePath: string;
     contentPath: string; // URL-friendly path, e.g., /courses/math/algebra
     itemType: 'exercise' | 'course' | 'lesson' | 'module' | 'theme'; // Broader category
     [key: string]: any;
+}
+
+export interface ServerContentNode extends ContentSummary {
+    rawMdxContent: string;
+    filePath: string;
+}
+
+export interface ContentDetail extends ContentSummary {
+    content: string;
+}
+
+export function toContentSummary(node: ServerContentNode | ContentSummary): ContentSummary {
+    const { rawMdxContent: _rawMdxContent, filePath: _filePath, ...summary } = node as ServerContentNode;
+    return summary as ContentSummary;
+}
+
+export function toContentDetail(node: ServerContentNode): ContentDetail {
+    const { rawMdxContent, filePath: _filePath, ...summary } = node;
+    return {
+        ...summary,
+        content: rawMdxContent ?? ''
+    } as ContentDetail;
 }
 
 // --- Cache ---
