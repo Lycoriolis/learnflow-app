@@ -4,7 +4,7 @@
 	import { browser } from '$app/environment';
 	import { onMount, onDestroy, tick } from 'svelte';
 	import EnhancedMarkdownRenderer from '$lib/components/EnhancedMarkdownRenderer.svelte';
-	import { processCourseCallouts } from '$lib/utils/markdown.ts';
+	import { processCourseCallouts } from '$lib/utils/courseCallouts';
 	import slugify from 'slugify';
 	import { user } from '$lib/stores/authStore';
 	import { userProgressStore } from '$lib/stores/userProgress';
