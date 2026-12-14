@@ -31,7 +31,6 @@ export default defineConfig({
     include: [
       'marked',
       'dompurify',
-      'highlight.js',
       'katex',
       'clsx',
       'chart.js',
