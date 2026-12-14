@@ -13,6 +13,13 @@ const authRequiredPaths = [
   '/api/users'
 ];
 
+const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+function isMutatingForumRequest(path: string, method: string): boolean {
+  const isForumApiRoute = path === '/api/forum' || path.startsWith('/api/forum/');
+  return isForumApiRoute && !READ_ONLY_METHODS.has(method.toUpperCase());
+}
+
 // Chain middleware functions based on route
 export const handle: Handle = async ({ event, resolve }) => {
   // For API routes 
@@ -20,13 +27,16 @@ export const handle: Handle = async ({ event, resolve }) => {
     // Get base route without query parameters
     const path = event.url.pathname;
     
-    // For most API routes, apply authentication check after CSRF
-    if (authRequiredPaths.some(route => path.startsWith(route))) {
+    // For protected API routes and mutating forum routes, apply authentication check after CSRF
+    if (
+      authRequiredPaths.some(route => path.startsWith(route)) ||
+      isMutatingForumRequest(path, event.request.method)
+    ) {
       // Apply sequence of middlewares: first CSRF, then require authentication
       return sequence(csrfProtect, requireAuth)({ event, resolve });
     }
     
-    // For other API routes like CSRF token refresh, just apply CSRF protection
+    // For other API routes like CSRF token refresh or public forum reads, apply CSRF + optional auth
     return sequence(csrfProtect, authMiddleware)({ event, resolve });
   }
   
